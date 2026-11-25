@@ -1,9 +1,11 @@
 #include "file-services/ConfigurationService.h"
 
+#include <memory>
 #include <string>
 #include <utility>
 
-#include "file-services/CsvFileService.h"
+#include "csv/reader.h"
+#include "csv/writer.h"
 #include "models/Property.h"
 
 namespace {
@@ -12,9 +14,10 @@ const std::string kCurrentIdColumn = "current_id";
 
 }  // namespace
 
-ConfigurationService::ConfigurationService(CsvFileService& csv_file_service)
-    : csv_file_service_(csv_file_service) {
-  for (const Property& property : csv_file_service.getAllLines()) {
+ConfigurationService::ConfigurationService(const csv::Reader& reader,
+                                           std::unique_ptr<csv::Writer> writer)
+    : csv_writer_(std::move(writer)) {
+  for (const Property& property : reader.getAllProperties()) {
     if (property.getFieldName() == kCurrentIdColumn) {
       int element = std::stoi(property.getValues().at(0));
       current_id_ = element;
@@ -35,5 +38,5 @@ int ConfigurationService::getNextId() {
 void ConfigurationService::save() {
   Property property(kCurrentIdColumn, {std::to_string(current_id_)});
 
-  csv_file_service_.eraseAndWrite({property});
+  csv_writer_->eraseAndWrite({property});
 }

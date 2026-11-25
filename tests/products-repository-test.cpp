@@ -1,10 +1,12 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <vector>
 
-#include "file-services/CsvFileService.h"
+#include "csv/file-reader.h"
+#include "csv/file-writer.h"
 #include "repositories/ProductsRepository.h"
 
 namespace {
@@ -28,8 +30,9 @@ class ProductsRepositoryTests : public ::testing::Test {
 }  // namespace
 
 TEST_F(ProductsRepositoryTests, writeProductsToFile) {
-  CsvFileService products_csv(file_);
-  ProductsRepository productsRepository(products_csv);
+  ProductsRepository productsRepository(
+      std::make_unique<csv::FileReader>(file_),
+      std::make_unique<csv::FileWriter>(file_));
 
   std::vector<Product> products;
   products.emplace_back("tomato", 10);
@@ -40,8 +43,9 @@ TEST_F(ProductsRepositoryTests, writeProductsToFile) {
 }
 
 TEST_F(ProductsRepositoryTests, getAllProductsForSpecificOrderFromFile) {
-  CsvFileService products_csv(file_);
-  ProductsRepository productsRepository(products_csv);
+  ProductsRepository productsRepository(
+      std::make_unique<csv::FileReader>(file_),
+      std::make_unique<csv::FileWriter>(file_));
 
   std::vector<Product> products = productsRepository.getForOrderId(1);
 

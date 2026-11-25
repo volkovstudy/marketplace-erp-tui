@@ -1,20 +1,24 @@
 #include "repositories/ProductsRepository.h"
 
+#include <memory>
 #include <ranges>
 #include <string>
+#include <utility>
 #include <vector>
 
-#include "file-services/CsvFileService.h"
+#include "csv/reader.h"
+#include "csv/writer.h"
 #include "models/Order.h"
 #include "models/Product.h"
 #include "models/Property.h"
 #include "utils/Utils.h"
 
-ProductsRepository::ProductsRepository(CsvFileService& csv_file_service)
-    : csv_file_service_(csv_file_service) {}
+ProductsRepository::ProductsRepository(std::unique_ptr<csv::Reader> reader,
+                                       std::unique_ptr<csv::Writer> writer)
+    : csv_reader_(std::move(reader)), csv_writer_(std::move(writer)) {}
 
 std::vector<Product> ProductsRepository::getForOrderId(int id) const {
-  std::vector<Property> data = csv_file_service_.getAllLines();
+  std::vector<Property> data = csv_reader_->getAllProperties();
 
   if (data.empty()) return {};
 
@@ -43,6 +47,6 @@ void ProductsRepository::save(const std::vector<Product>& products,
     Property amount("amount", {std::to_string(product.getAmount())});
     Property orderIdProperty("order_id", {id_str});
 
-    csv_file_service_.write({name, amount, orderIdProperty});
+    csv_writer_->write({name, amount, orderIdProperty});
   }
 }

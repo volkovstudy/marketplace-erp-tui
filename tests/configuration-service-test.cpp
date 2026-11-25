@@ -1,8 +1,11 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <memory>
 #include <string>
 
+#include "csv/file-reader.h"
+#include "csv/file-writer.h"
 #include "file-services/ConfigurationService.h"
 
 namespace {
@@ -26,8 +29,8 @@ class ConfigurationServiceTests : public ::testing::Test {
 }  // namespace
 
 TEST_F(ConfigurationServiceTests, getNextId) {
-  CsvFileService config_csv{file_};
-  ConfigurationService configurationService{config_csv};
+  ConfigurationService configurationService{
+      csv::FileReader{file_}, std::make_unique<csv::FileWriter>(file_)};
 
   int actual = configurationService.getNextId();
 
@@ -35,8 +38,8 @@ TEST_F(ConfigurationServiceTests, getNextId) {
 }
 
 TEST_F(ConfigurationServiceTests, saveNewCurrentId) {
-  CsvFileService config_csv{file_};
-  ConfigurationService configurationService{config_csv};
+  ConfigurationService configurationService{
+      csv::FileReader{file_}, std::make_unique<csv::FileWriter>(file_)};
 
   configurationService.save();
 

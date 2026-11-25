@@ -4,7 +4,9 @@ set(
     src/models/Order.cpp
     src/models/Product.cpp
     src/models/Property.cpp
-    src/file-services/CsvFileService.cpp
+    src/csv/file-reader.cpp
+    src/csv/file-writer.cpp
+    src/csv/utils.cpp
     src/file-services/ConfigurationService.cpp
     src/repositories/ClientRepository.cpp
     src/repositories/ProductsRepository.cpp

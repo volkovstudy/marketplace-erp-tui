@@ -1,11 +1,13 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "csv/file-reader.h"
+#include "csv/file-writer.h"
 #include "file-services/ConfigurationService.h"
-#include "file-services/CsvFileService.h"
 #include "repositories/ClientRepository.h"
 
 namespace {
@@ -13,6 +15,9 @@ namespace {
 namespace fs = std::filesystem;
 
 class ClientRepositoryTests : public ::testing::Test {
+ public:
+  std::unique_ptr<ConfigurationService> config_service_;
+
  protected:
   static inline fs::path dir_;
   static inline std::string config_file_;
@@ -33,16 +38,24 @@ class ClientRepositoryTests : public ::testing::Test {
     std::error_code ec;
     fs::remove_all(dir_, ec);
   }
+
+  void SetUp() override {
+    config_service_ = std::make_unique<ConfigurationService>(
+        csv::FileReader{config_file_},
+        std::make_unique<csv::FileWriter>(config_file_));
+  }
+
+  void TearDown() override { config_service_.reset(); }
 };
 
 }  // namespace
 
 TEST_F(ClientRepositoryTests, saveAndWriteClientToFile) {
-  CsvFileService config_csv{config_file_};
-  ConfigurationService config_service{config_csv};
+  ConfigurationService& config_service = *config_service_;
 
-  CsvFileService clients_csv{clients_file_};
-  ClientRepository clientRepository{clients_csv, config_service};
+  ClientRepository clientRepository{
+      std::make_unique<csv::FileReader>(clients_file_),
+      std::make_unique<csv::FileWriter>(clients_file_), config_service};
 
   Client client(1, "test client", "test.client@example.com");
 
@@ -50,11 +63,11 @@ TEST_F(ClientRepositoryTests, saveAndWriteClientToFile) {
 }
 
 TEST_F(ClientRepositoryTests, getAllClientsFromFile) {
-  CsvFileService config_csv{config_file_};
-  ConfigurationService config_service{config_csv};
+  ConfigurationService& config_service = *config_service_;
 
-  CsvFileService clients_csv{clients_file_};
-  ClientRepository clientRepository{clients_csv, config_service};
+  ClientRepository clientRepository{
+      std::make_unique<csv::FileReader>(clients_file_),
+      std::make_unique<csv::FileWriter>(clients_file_), config_service};
 
   const std::vector<Client>& suppliers = clientRepository.getAll();
 
@@ -62,11 +75,11 @@ TEST_F(ClientRepositoryTests, getAllClientsFromFile) {
 }
 
 TEST_F(ClientRepositoryTests, getClientById) {
-  CsvFileService config_csv{config_file_};
-  ConfigurationService config_service{config_csv};
+  ConfigurationService& config_service = *config_service_;
 
-  CsvFileService clients_csv{clients_file_};
-  ClientRepository clientRepository{clients_csv, config_service};
+  ClientRepository clientRepository{
+      std::make_unique<csv::FileReader>(clients_file_),
+      std::make_unique<csv::FileWriter>(clients_file_), config_service};
 
   std::optional<Client> client = clientRepository.getById(1);
 

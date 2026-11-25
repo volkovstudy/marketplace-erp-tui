@@ -16,7 +16,6 @@ add_executable(
         marketplace-erp-tui-tests
         client-repository-test.cpp
         configuration-service-test.cpp
-        csv-file-service-test.cpp
         order-repository-test.cpp
         products-repository-test.cpp
         table-printer-test.cpp

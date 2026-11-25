@@ -1,11 +1,13 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "csv/file-reader.h"
+#include "csv/file-writer.h"
 #include "file-services/ConfigurationService.h"
-#include "file-services/CsvFileService.h"
 #include "repositories/ClientRepository.h"
 #include "repositories/OrderRepository.h"
 #include "repositories/ProductsRepository.h"
@@ -15,6 +17,11 @@ namespace {
 namespace fs = std::filesystem;
 
 class OrderRepositoryTests : public ::testing::Test {
+ public:
+  std::unique_ptr<ClientRepository> client_repo_;
+  std::unique_ptr<ProductsRepository> products_repo_;
+  std::unique_ptr<ConfigurationService> config_service_;
+
  protected:
   static inline fs::path dir_;
   static inline std::string order_file_;
@@ -39,22 +46,37 @@ class OrderRepositoryTests : public ::testing::Test {
     std::error_code ec;
     fs::remove_all(dir_, ec);
   }
+
+  void SetUp() override {
+    config_service_ = std::make_unique<ConfigurationService>(
+        csv::FileReader{config_file_},
+        std::make_unique<csv::FileWriter>(config_file_));
+
+    client_repo_ = std::make_unique<ClientRepository>(
+        std::make_unique<csv::FileReader>(client_file_),
+        std::make_unique<csv::FileWriter>(client_file_), *config_service_);
+
+    products_repo_ = std::make_unique<ProductsRepository>(
+        std::make_unique<csv::FileReader>(product_file_),
+        std::make_unique<csv::FileWriter>(product_file_));
+  }
+
+  void TearDown() override {
+    client_repo_.reset();
+    products_repo_.reset();
+    config_service_.reset();
+  }
 };
 
 }  // namespace
 
 TEST_F(OrderRepositoryTests, writeOrderToFile) {
-  CsvFileService clients_csv(client_file_), config_csv(config_file_),
-      products_csv(product_file_), orders_csv(order_file_);
-
-  ConfigurationService config_service(config_csv);
-  ClientRepository client_repo(clients_csv, config_service);
-  ProductsRepository products_repo(products_csv);
-  OrderRepository order_repo(orders_csv, client_repo, products_repo,
-                             config_service);
+  OrderRepository order_repo(std::make_unique<csv::FileReader>(order_file_),
+                             std::make_unique<csv::FileWriter>(order_file_),
+                             *client_repo_, *products_repo_, *config_service_);
 
   Client client(2, "client for order testing", "order.testing@example.com");
-  client_repo.save(client);
+  client_repo_->save(client);
 
   std::vector<Product> products;
   products.emplace_back("playstation", 1);
@@ -66,14 +88,9 @@ TEST_F(OrderRepositoryTests, writeOrderToFile) {
 }
 
 TEST_F(OrderRepositoryTests, getAllOrdersFromFile) {
-  CsvFileService clients_csv(client_file_), config_csv(config_file_),
-      products_csv(product_file_), orders_csv(order_file_);
-
-  ConfigurationService config_service(config_csv);
-  ClientRepository client_repo(clients_csv, config_service);
-  ProductsRepository products_repo(products_csv);
-  OrderRepository order_repo(orders_csv, client_repo, products_repo,
-                             config_service);
+  OrderRepository order_repo(std::make_unique<csv::FileReader>(order_file_),
+                             std::make_unique<csv::FileWriter>(order_file_),
+                             *client_repo_, *products_repo_, *config_service_);
 
   const std::vector<Order>& orders = order_repo.getAll();
 

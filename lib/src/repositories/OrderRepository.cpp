@@ -1,12 +1,14 @@
 #include "repositories/OrderRepository.h"
 
+#include <memory>
 #include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "csv/reader.h"
+#include "csv/writer.h"
 #include "file-services/ConfigurationService.h"
-#include "file-services/CsvFileService.h"
 #include "models/Order.h"
 #include "models/Product.h"
 #include "models/Property.h"
@@ -16,20 +18,20 @@
 
 namespace {
 
-void Write(const Order& order, const CsvFileService& csv_file_service,
+void Write(const Order& order, csv::Writer& csv_writer,
            ProductsRepository& products_repo) {
   Property id("id", {std::to_string(order.getId())});
   Property clientId("client_id", {std::to_string(order.getClient().getId())});
 
-  csv_file_service.write({id, clientId});
+  csv_writer.write({id, clientId});
 
   products_repo.save(order.getProducts(), order.getId());
 }
 
-std::vector<Order> ReadAll(const CsvFileService& csv_file_service,
+std::vector<Order> ReadAll(const csv::Reader& csv_reader,
                            const ClientRepository& client_repo,
                            const ProductsRepository& products_repo) {
-  const std::vector<Property> data = csv_file_service.getAllLines();
+  const std::vector<Property> data = csv_reader.getAllProperties();
 
   if (data.empty()) return {};
 
@@ -52,12 +54,14 @@ std::vector<Order> ReadAll(const CsvFileService& csv_file_service,
 
 }  // namespace
 
-OrderRepository::OrderRepository(CsvFileService& csv_file_service,
+OrderRepository::OrderRepository(std::unique_ptr<csv::Reader> reader,
+                                 std::unique_ptr<csv::Writer> writer,
                                  ClientRepository& client_repo,
                                  ProductsRepository& products_repo,
                                  ConfigurationService& config_service)
-    : orders_(ReadAll(csv_file_service, client_repo, products_repo)),
-      csv_file_service_(csv_file_service),
+    : orders_(ReadAll(*reader, client_repo, products_repo)),
+      csv_reader_(std::move(reader)),
+      csv_writer_(std::move(writer)),
       client_repo_(client_repo),
       products_repo_(products_repo),
       config_service_(config_service) {}
@@ -73,7 +77,7 @@ OrderRepository::OrderId OrderRepository::save(Order order) {
 
   const Order& stored = orders_.emplace_back(std::move(order));
 
-  Write(stored, csv_file_service_, products_repo_);
+  Write(stored, *csv_writer_, products_repo_);
 
   return id;
 }

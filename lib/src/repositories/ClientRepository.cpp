@@ -1,11 +1,14 @@
 #include "repositories/ClientRepository.h"
 
+#include <memory>
 #include <optional>
 #include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include "csv/reader.h"
+#include "csv/writer.h"
 #include "file-services/ConfigurationService.h"
 #include "models/Client.h"
 #include "models/Property.h"
@@ -13,16 +16,16 @@
 
 namespace {
 
-void Write(const Client& client, const CsvFileService& csv_file_service) {
+void Write(const Client& client, csv::Writer& csv_writer) {
   Property id("id", {std::to_string(client.getId())});
   Property fullName("fullName", {client.getFullName()});
   Property email("email", {client.getEmail()});
 
-  csv_file_service.write({id, fullName, email});
+  csv_writer.write({id, fullName, email});
 }
 
-std::vector<Client> ReadClients(const CsvFileService& csv_file_service) {
-  const std::vector<Property> data = csv_file_service.getAllLines();
+std::vector<Client> ReadClients(const csv::Reader& csv_reader) {
+  const std::vector<Property> data = csv_reader.getAllProperties();
 
   if (data.empty()) return {};
 
@@ -40,10 +43,12 @@ std::vector<Client> ReadClients(const CsvFileService& csv_file_service) {
 
 }  // namespace
 
-ClientRepository::ClientRepository(CsvFileService& csv_file_service,
+ClientRepository::ClientRepository(std::unique_ptr<csv::Reader> reader,
+                                   std::unique_ptr<csv::Writer> writer,
                                    ConfigurationService& config_service)
-    : clients_(ReadClients(csv_file_service)),
-      csv_file_service_(csv_file_service),
+    : clients_(ReadClients(*reader)),
+      csv_reader_(std::move(reader)),
+      csv_writer_(std::move(writer)),
       config_service_(config_service) {}
 
 std::vector<Client>& ClientRepository::getAll() { return clients_; }
@@ -63,7 +68,7 @@ ClientRepository::ClientId ClientRepository::save(Client client) {
 
   const Client& stored = clients_.emplace_back(std::move(client));
 
-  Write(stored, csv_file_service_);
+  Write(stored, *csv_writer_);
 
   return id;
 }

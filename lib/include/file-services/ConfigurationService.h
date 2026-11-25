@@ -1,10 +1,14 @@
 #pragma once
 
-#include "file-services/CsvFileService.h"
+#include <memory>
+
+#include "csv/reader.h"
+#include "csv/writer.h"
 
 class ConfigurationService {
  public:
-  explicit ConfigurationService(CsvFileService& csv_file_service);
+  explicit ConfigurationService(const csv::Reader& reader,
+                                std::unique_ptr<csv::Writer> writer);
 
   ~ConfigurationService();
 
@@ -12,7 +16,7 @@ class ConfigurationService {
   void save();
 
  private:
-  CsvFileService csv_file_service_;
+  std::unique_ptr<csv::Writer> csv_writer_;
 
   int current_id_ = 0;
 };

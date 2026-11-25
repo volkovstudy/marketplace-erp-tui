@@ -1,17 +1,20 @@
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <vector>
 
+#include "csv/reader.h"
+#include "csv/writer.h"
 #include "file-services/ConfigurationService.h"
-#include "file-services/CsvFileService.h"
 #include "models/Client.h"
 
 class ClientRepository {
  public:
   using ClientId = int;
 
-  explicit ClientRepository(CsvFileService& csv_file_service,
+  explicit ClientRepository(std::unique_ptr<csv::Reader> reader,
+                            std::unique_ptr<csv::Writer> writer,
                             ConfigurationService& config_service);
 
   std::vector<Client>& getAll();
@@ -24,6 +27,7 @@ class ClientRepository {
  private:
   std::vector<Client> clients_;
 
-  CsvFileService& csv_file_service_;
+  std::unique_ptr<csv::Reader> csv_reader_;
+  std::unique_ptr<csv::Writer> csv_writer_;
   ConfigurationService& config_service_;
 };

@@ -21,3 +21,15 @@ const std::vector<std::string>& Property::getValues() const { return values_; }
 void Property::setValues(const std::vector<std::string>& values) {
   values_ = values;
 }
+
+std::ostream& operator<<(std::ostream& out, const Property& p) {
+  out << p.getFieldName() << ": [";
+
+  std::string_view separator;
+  for (const auto& value : p.getValues()) {
+    out << separator << value;
+    separator = "; ";
+  }
+
+  return out << ']';
+}

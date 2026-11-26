@@ -18,6 +18,8 @@ class Client {
   const std::string& getEmail() const;
   void setEmail(std::string_view email);
 
+  bool operator==(const Client& other) const = default;
+
  private:
   int id_ = -1;
   std::string full_name_{};

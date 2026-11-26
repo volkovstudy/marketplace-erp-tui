@@ -1,3 +1,4 @@
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -7,12 +8,30 @@
 
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
+#include "csv/reader.h"
 #include "file-services/ConfigurationService.h"
+#include "models/Property.h"
 #include "repositories/ClientRepository.h"
 
 namespace {
 
 namespace fs = std::filesystem;
+
+using ::testing::ElementsAre;
+using ::testing::ElementsAreArray;
+using ::testing::Return;
+using ::testing::StrictMock;
+
+class MockReader : public csv::Reader {
+ public:
+  MOCK_METHOD(std::vector<Property>, getAllProperties, (), (const));
+};
+
+class MockWriter : public csv::Writer {
+ public:
+  MOCK_METHOD(void, write, (const std::vector<Property>&));
+  MOCK_METHOD(void, eraseAndWrite, (const std::vector<Property>&));
+};
 
 class ClientRepositoryTests : public ::testing::Test {
  public:
@@ -21,7 +40,6 @@ class ClientRepositoryTests : public ::testing::Test {
  protected:
   static inline fs::path dir_;
   static inline std::string config_file_;
-  static inline std::string clients_file_;
 
   static void SetUpTestSuite() {
     dir_ = fs::path(::testing::TempDir()) / "marketplace_erp_tui_tests";
@@ -30,7 +48,6 @@ class ClientRepositoryTests : public ::testing::Test {
     fs::create_directories(dir_, ec);
     ASSERT_FALSE(ec) << "Cannot create " << dir_ << ": " << ec.message();
 
-    clients_file_ = dir_ / "clients-test.csv";
     config_file_ = dir_ / "config-test.csv";
   }
 
@@ -46,42 +63,61 @@ class ClientRepositoryTests : public ::testing::Test {
   }
 
   void TearDown() override { config_service_.reset(); }
+
+  ClientRepository MakeReadOnlyRepository(
+      const std::vector<Property>& stored) const {
+    auto reader = std::make_unique<StrictMock<MockReader>>();
+    EXPECT_CALL(*reader, getAllProperties).WillOnce(Return(stored));
+
+    return ClientRepository{std::move(reader),
+                            std::make_unique<StrictMock<MockWriter>>(),
+                            *config_service_};
+  }
 };
+
+std::vector<Property> MakeProperties(const Client& client) {
+  return {{"id", {std::to_string(client.getId())}},
+          {"fullName", {client.getFullName()}},
+          {"email", {client.getEmail()}}};
+}
 
 }  // namespace
 
-TEST_F(ClientRepositoryTests, saveAndWriteClientToFile) {
-  ConfigurationService& config_service = *config_service_;
+TEST_F(ClientRepositoryTests, Save_EmptyStorage_WritesAllFields) {
+  const Client kClient{1, "Foo", "foo@example.com"};
+  const std::vector<Property> kExpectedOutput = MakeProperties(kClient);
 
-  ClientRepository clientRepository{
-      std::make_unique<csv::FileReader>(clients_file_),
-      std::make_unique<csv::FileWriter>(clients_file_), config_service};
+  auto reader = std::make_unique<StrictMock<MockReader>>();
+  EXPECT_CALL(*reader, getAllProperties());
 
-  Client client(1, "test client", "test.client@example.com");
+  auto writer = std::make_unique<StrictMock<MockWriter>>();
+  EXPECT_CALL(*writer, write(ElementsAreArray(kExpectedOutput)));
 
-  clientRepository.save(client);
+  ClientRepository client_repo{std::move(reader), std::move(writer),
+                               *config_service_};
+
+  client_repo.save(kClient);
 }
 
-TEST_F(ClientRepositoryTests, getAllClientsFromFile) {
-  ConfigurationService& config_service = *config_service_;
+TEST_F(ClientRepositoryTests, GetAll_OneClientInStorage_ReturnsThatClient) {
+  const Client kClient{1, "Foo", "foo@example.com"};
+  const std::vector<Property> kStoredProperties = MakeProperties(kClient);
 
-  ClientRepository clientRepository{
-      std::make_unique<csv::FileReader>(clients_file_),
-      std::make_unique<csv::FileWriter>(clients_file_), config_service};
+  ClientRepository client_repo = MakeReadOnlyRepository(kStoredProperties);
 
-  const std::vector<Client>& suppliers = clientRepository.getAll();
+  const std::vector<Client>& clients = client_repo.getAll();
 
-  ASSERT_FALSE(suppliers.empty());
+  EXPECT_THAT(clients, ElementsAre(kClient));
 }
 
-TEST_F(ClientRepositoryTests, getClientById) {
-  ConfigurationService& config_service = *config_service_;
+TEST_F(ClientRepositoryTests, GetById_OneClientInStorage_ReturnsThatClient) {
+  const Client kClient{1, "Foo", "foo@example.com"};
+  const std::vector<Property> kStoredProperties = MakeProperties(kClient);
 
-  ClientRepository clientRepository{
-      std::make_unique<csv::FileReader>(clients_file_),
-      std::make_unique<csv::FileWriter>(clients_file_), config_service};
+  ClientRepository client_repo = MakeReadOnlyRepository(kStoredProperties);
 
-  std::optional<Client> client = clientRepository.getById(1);
+  std::optional<Client> client = client_repo.getById(1);
 
   ASSERT_TRUE(client.has_value());
+  ASSERT_EQ(client.value(), kClient);
 }

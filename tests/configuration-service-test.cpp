@@ -1,47 +1,73 @@
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <memory>
-#include <string>
+#include <string_view>
 
-#include "csv/file-reader.h"
-#include "csv/file-writer.h"
 #include "file-services/ConfigurationService.h"
+#include "mocks/mock-reader.h"
+#include "mocks/mock-writer.h"
+#include "models/Property.h"
 
 namespace {
 
-namespace fs = std::filesystem;
+using ::testing::ElementsAreArray;
+using ::testing::Return;
+using ::testing::StrictMock;
+
+constexpr std::string_view kIdField = "current_id";
 
 class ConfigurationServiceTests : public ::testing::Test {
  protected:
-  static inline std::string file_;
+  ConfigurationService MakeService(const std::vector<Property>& stored,
+                                   const std::vector<Property>& output,
+                                   int write_attempts = 1) const {
+    StrictMock<MockReader> reader;
+    EXPECT_CALL(reader, getAllProperties()).WillOnce(Return(stored));
 
-  static void SetUpTestSuite() {
-    file_ = fs::path(::testing::TempDir()) / "configuration-test.csv";
-  }
+    auto writer = std::make_unique<StrictMock<MockWriter>>();
+    EXPECT_CALL(*writer, eraseAndWrite(ElementsAreArray(output)))
+        .Times(write_attempts);
 
-  static void TearDownTestSuite() {
-    std::error_code ec;
-    fs::remove_all(file_, ec);
+    return ConfigurationService{reader, std::move(writer)};
   }
 };
 
 }  // namespace
 
-TEST_F(ConfigurationServiceTests, getNextId) {
-  ConfigurationService configurationService{
-      csv::FileReader{file_}, std::make_unique<csv::FileWriter>(file_)};
+TEST_F(ConfigurationServiceTests, GetNextId_EmptyFile_ReturnsDefault) {
+  const std::vector<Property> kExpectedOut = {{kIdField, {"1"}}};
 
-  int actual = configurationService.getNextId();
+  ConfigurationService config_service = MakeService({}, kExpectedOut);
+
+  int actual = config_service.getNextId();
 
   ASSERT_EQ(actual, 1);
 }
 
-TEST_F(ConfigurationServiceTests, saveNewCurrentId) {
-  ConfigurationService configurationService{
-      csv::FileReader{file_}, std::make_unique<csv::FileWriter>(file_)};
+TEST_F(ConfigurationServiceTests, GetNextId_StoredId_ReturnsPlusOne) {
+  const std::vector<Property> kStored = {{kIdField, {"100"}}};
+  const std::vector<Property> kExpectedOut = {{kIdField, {"101"}}};
 
-  configurationService.save();
+  ConfigurationService config_service = MakeService(kStored, kExpectedOut);
 
-  // Check it. In file should not be 0!
+  int actual = config_service.getNextId();
+
+  ASSERT_EQ(actual, 101);
+}
+
+TEST_F(ConfigurationServiceTests, Save_EmptyStorage_WritesDefault) {
+  const std::vector<Property> kExpectedOut = {{kIdField, {"0"}}};
+
+  ConfigurationService config_service = MakeService({}, kExpectedOut, 2);
+
+  config_service.save();
+}
+
+TEST_F(ConfigurationServiceTests, Save_StoredId_WritesStored) {
+  const std::vector<Property> kSameId = {{kIdField, {"100"}}};
+
+  ConfigurationService config_service = MakeService(kSameId, kSameId, 2);
+
+  config_service.save();
 }

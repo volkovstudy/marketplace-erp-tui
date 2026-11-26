@@ -10,6 +10,8 @@
 #include "csv/file-writer.h"
 #include "csv/reader.h"
 #include "file-services/ConfigurationService.h"
+#include "mocks/mock-reader.h"
+#include "mocks/mock-writer.h"
 #include "models/Property.h"
 #include "repositories/ClientRepository.h"
 
@@ -21,17 +23,6 @@ using ::testing::ElementsAre;
 using ::testing::ElementsAreArray;
 using ::testing::Return;
 using ::testing::StrictMock;
-
-class MockReader : public csv::Reader {
- public:
-  MOCK_METHOD(std::vector<Property>, getAllProperties, (), (const));
-};
-
-class MockWriter : public csv::Writer {
- public:
-  MOCK_METHOD(void, write, (const std::vector<Property>&));
-  MOCK_METHOD(void, eraseAndWrite, (const std::vector<Property>&));
-};
 
 class ClientRepositoryTests : public ::testing::Test {
  public:

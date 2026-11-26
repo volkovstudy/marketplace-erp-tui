@@ -83,7 +83,7 @@ std::vector<Property> MakeProperties(const Client& client) {
 
 }  // namespace
 
-TEST_F(ClientRepositoryTests, Save_EmptyStorage_WritesAllFields) {
+TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
   const Client kClient{1, "Foo", "foo@example.com"};
   const std::vector<Property> kExpectedOutput = MakeProperties(kClient);
 
@@ -96,7 +96,28 @@ TEST_F(ClientRepositoryTests, Save_EmptyStorage_WritesAllFields) {
   ClientRepository client_repo{std::move(reader), std::move(writer),
                                *config_service_};
 
-  client_repo.save(kClient);
+  ClientRepository::ClientId id = client_repo.save(kClient);
+
+  EXPECT_EQ(id, 1);
+}
+
+TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
+  const std::vector<Property> kExpectedOutput =
+      MakeProperties({1, "Foo", "foo@example.com"});
+
+  auto reader = std::make_unique<StrictMock<MockReader>>();
+  EXPECT_CALL(*reader, getAllProperties());
+
+  auto writer = std::make_unique<StrictMock<MockWriter>>();
+  EXPECT_CALL(*writer, write(ElementsAreArray(kExpectedOutput)));
+
+  ClientRepository client_repo{std::move(reader), std::move(writer),
+                               *config_service_};
+
+  const Client kClient{"Foo", "foo@example.com"};
+  ClientRepository::ClientId id = client_repo.save(kClient);
+
+  EXPECT_EQ(id, 1);
 }
 
 TEST_F(ClientRepositoryTests, GetAll_OneClientInStorage_ReturnsThatClient) {
@@ -120,4 +141,12 @@ TEST_F(ClientRepositoryTests, GetById_OneClientInStorage_ReturnsThatClient) {
 
   ASSERT_TRUE(client.has_value());
   ASSERT_EQ(client.value(), kClient);
+}
+
+TEST_F(ClientRepositoryTests, GetById_EmptyStorage_ReturnsEmptyOptional) {
+  ClientRepository client_repo = MakeReadOnlyRepository({});
+
+  std::optional<Client> client = client_repo.getById(1);
+
+  ASSERT_FALSE(client.has_value());
 }

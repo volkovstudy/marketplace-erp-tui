@@ -1,13 +1,17 @@
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <filesystem>
 #include <memory>
-#include <string>
+#include <utility>
 #include <vector>
 
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
 #include "file-services/ConfigurationService.h"
+#include "mocks/mock-reader.h"
+#include "mocks/mock-writer.h"
+#include "models/Property.h"
 #include "repositories/ClientRepository.h"
 #include "repositories/OrderRepository.h"
 #include "repositories/ProductsRepository.h"
@@ -15,6 +19,10 @@
 namespace {
 
 namespace fs = std::filesystem;
+
+using ::testing::ElementsAreArray;
+using ::testing::Return;
+using ::testing::StrictMock;
 
 class OrderRepositoryTests : public ::testing::Test {
  public:
@@ -24,7 +32,6 @@ class OrderRepositoryTests : public ::testing::Test {
 
  protected:
   static inline fs::path dir_;
-  static inline std::string order_file_;
   static inline std::string client_file_;
   static inline std::string product_file_;
   static inline std::string config_file_;
@@ -36,7 +43,6 @@ class OrderRepositoryTests : public ::testing::Test {
     fs::create_directories(dir_, ec);
     ASSERT_FALSE(ec) << "Cannot create " << dir_ << ": " << ec.message();
 
-    order_file_ = dir_ / "orders-test.csv";
     client_file_ = dir_ / "clients-test.csv";
     product_file_ = dir_ / "products-test.csv";
     config_file_ = dir_ / "config-test.csv";
@@ -66,33 +72,51 @@ class OrderRepositoryTests : public ::testing::Test {
     products_repo_.reset();
     config_service_.reset();
   }
+
+  OrderRepository MakeRepository(const std::vector<Property>& stored,
+                                 const std::vector<Property>& out,
+                                 int write_attempts = 1) {
+    auto reader = std::make_unique<StrictMock<MockReader>>();
+    EXPECT_CALL(*reader, getAllProperties()).WillOnce(Return(stored));
+
+    auto writer = std::make_unique<StrictMock<MockWriter>>();
+    EXPECT_CALL(*writer, write(ElementsAreArray(out))).Times(write_attempts);
+
+    return OrderRepository{std::move(reader), std::move(writer), *client_repo_,
+                           *products_repo_, *config_service_};
+  }
 };
 
 }  // namespace
 
-TEST_F(OrderRepositoryTests, writeOrderToFile) {
-  OrderRepository order_repo(std::make_unique<csv::FileReader>(order_file_),
-                             std::make_unique<csv::FileWriter>(order_file_),
-                             *client_repo_, *products_repo_, *config_service_);
+TEST_F(OrderRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
+  const std::vector<Property> kExpectedOut = {{"id", {"200"}},
+                                              {"client_id", {"100"}}};
 
-  Client client(2, "client for order testing", "order.testing@example.com");
-  client_repo_->save(client);
+  OrderRepository order_repo = MakeRepository({}, kExpectedOut);
 
-  std::vector<Product> products;
-  products.emplace_back("playstation", 1);
-  products.emplace_back("tv", 1);
+  const Client client(100, "Foo", "foo@example.com");
+  const std::vector<Product> products = {{"playstation", 1}, {"tv", 1}};
 
-  Order order(2, client, products);
+  Order order{200, client, products};
 
-  order_repo.save(order);
+  OrderRepository::OrderId id = order_repo.save(order);
+
+  ASSERT_EQ(id, 200);
 }
 
-TEST_F(OrderRepositoryTests, getAllOrdersFromFile) {
-  OrderRepository order_repo(std::make_unique<csv::FileReader>(order_file_),
-                             std::make_unique<csv::FileWriter>(order_file_),
-                             *client_repo_, *products_repo_, *config_service_);
+TEST_F(OrderRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
+  const std::vector<Property> kExpectedOut = {{"id", {"1"}},
+                                              {"client_id", {"100"}}};
 
-  const std::vector<Order>& orders = order_repo.getAll();
+  OrderRepository order_repo = MakeRepository({}, kExpectedOut);
 
-  ASSERT_FALSE(orders.empty());
+  const Client client(100, "Foo", "foo@example.com");
+  const std::vector<Product> products = {{"playstation", 1}, {"tv", 1}};
+
+  Order order{client, products};
+
+  OrderRepository::OrderId id = order_repo.save(order);
+
+  ASSERT_EQ(id, 1);
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -13,7 +14,11 @@ class Product {
   int getAmount() const;
   void setAmount(int amount);
 
+  bool operator==(const Product& other) const = default;
+
  private:
   std::string name_;
   int amount_;
 };
+
+std::ostream& operator<<(std::ostream& out, const Product& p);

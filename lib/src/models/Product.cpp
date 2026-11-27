@@ -13,3 +13,7 @@ void Product::setName(std::string_view name) { name_ = name; }
 int Product::getAmount() const { return amount_; }
 
 void Product::setAmount(int amount) { amount_ = amount; }
+
+std::ostream& operator<<(std::ostream& out, const Product& p) {
+  return out << "{" << p.getName() << "; " << p.getAmount() << "}";
+}

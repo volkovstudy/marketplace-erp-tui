@@ -1,23 +1,16 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <memory>
-#include <string>
 #include <vector>
 
-#include "csv/file-reader.h"
-#include "csv/file-writer.h"
-#include "csv/reader.h"
+#include "mocks/mock-id-service.h"
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
 #include "repositories/ClientRepository.h"
-#include "services/id-csv-service.hpp"
 
 namespace {
-
-namespace fs = std::filesystem;
 
 using ::testing::ElementsAre;
 using ::testing::ElementsAreArray;
@@ -25,36 +18,7 @@ using ::testing::Return;
 using ::testing::StrictMock;
 
 class ClientRepositoryTests : public ::testing::Test {
- public:
-  std::shared_ptr<IdCsvService> id_service_;
-
  protected:
-  static inline fs::path dir_;
-  static inline std::string config_file_;
-
-  static void SetUpTestSuite() {
-    dir_ = fs::path(::testing::TempDir()) / "marketplace_erp_tui_tests";
-
-    std::error_code ec;
-    fs::create_directories(dir_, ec);
-    ASSERT_FALSE(ec) << "Cannot create " << dir_ << ": " << ec.message();
-
-    config_file_ = dir_ / "config-test.csv";
-  }
-
-  static void TearDownTestSuite() {
-    std::error_code ec;
-    fs::remove_all(dir_, ec);
-  }
-
-  void SetUp() override {
-    id_service_ = std::make_shared<IdCsvService>(
-        csv::FileReader{config_file_},
-        std::make_unique<csv::FileWriter>(config_file_));
-  }
-
-  void TearDown() override { id_service_.reset(); }
-
   ClientRepository MakeReadOnlyRepository(
       const std::vector<Property>& stored) const {
     auto reader = std::make_unique<StrictMock<MockReader>>();
@@ -62,7 +26,7 @@ class ClientRepositoryTests : public ::testing::Test {
 
     return ClientRepository{std::move(reader),
                             std::make_unique<StrictMock<MockWriter>>(),
-                            id_service_};
+                            std::make_shared<StrictMock<MockIdService>>()};
   }
 };
 
@@ -84,8 +48,10 @@ TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
   auto writer = std::make_unique<StrictMock<MockWriter>>();
   EXPECT_CALL(*writer, write(ElementsAreArray(kExpectedOutput)));
 
+  auto id_service = std::make_shared<StrictMock<MockIdService>>();
+
   ClientRepository client_repo{std::move(reader), std::move(writer),
-                               id_service_};
+                               std::move(id_service)};
 
   ClientRepository::ClientId id = client_repo.save(kClient);
 
@@ -94,7 +60,7 @@ TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
 
 TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
   const std::vector<Property> kExpectedOutput =
-      MakeProperties({1, "Foo", "foo@example.com"});
+      MakeProperties({50, "Foo", "foo@example.com"});
 
   auto reader = std::make_unique<StrictMock<MockReader>>();
   EXPECT_CALL(*reader, getAllProperties());
@@ -102,13 +68,16 @@ TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
   auto writer = std::make_unique<StrictMock<MockWriter>>();
   EXPECT_CALL(*writer, write(ElementsAreArray(kExpectedOutput)));
 
+  auto id_service = std::make_shared<StrictMock<MockIdService>>();
+  EXPECT_CALL(*id_service, getNextId()).WillOnce(Return(50));
+
   ClientRepository client_repo{std::move(reader), std::move(writer),
-                               id_service_};
+                               std::move(id_service)};
 
   const Client kClient{"Foo", "foo@example.com"};
   ClientRepository::ClientId id = client_repo.save(kClient);
 
-  EXPECT_EQ(id, 1);
+  EXPECT_EQ(id, 50);
 }
 
 TEST_F(ClientRepositoryTests, GetAll_OneClientInStorage_ReturnsThatClient) {

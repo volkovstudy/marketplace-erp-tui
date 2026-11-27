@@ -4,10 +4,10 @@
 
 #include "csv/reader.h"
 #include "csv/writer.h"
-#include "file-services/ConfigurationService.h"
 #include "models/Order.h"
 #include "repositories/ClientRepository.h"
 #include "repositories/ProductsRepository.h"
+#include "services/id-service.hpp"
 
 class OrderRepository {
  public:
@@ -17,7 +17,7 @@ class OrderRepository {
                            std::unique_ptr<csv::Writer> writer,
                            ClientRepository& client_repo,
                            ProductsRepository& products_repo,
-                           ConfigurationService& config_service);
+                           std::shared_ptr<IdService> id_service);
 
   std::vector<Order>& getAll();
   const std::vector<Order>& getAll() const;
@@ -32,5 +32,5 @@ class OrderRepository {
 
   ClientRepository& client_repo_;
   ProductsRepository& products_repo_;
-  ConfigurationService& config_service_;
+  std::shared_ptr<IdService> id_service_;
 };

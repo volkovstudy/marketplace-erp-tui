@@ -6,8 +6,8 @@
 
 #include "csv/reader.h"
 #include "csv/writer.h"
-#include "file-services/ConfigurationService.h"
 #include "models/Client.h"
+#include "services/id-service.hpp"
 
 class ClientRepository {
  public:
@@ -15,7 +15,7 @@ class ClientRepository {
 
   explicit ClientRepository(std::unique_ptr<csv::Reader> reader,
                             std::unique_ptr<csv::Writer> writer,
-                            ConfigurationService& config_service);
+                            std::shared_ptr<IdService> id_service);
 
   std::vector<Client>& getAll();
   const std::vector<Client>& getAll() const;
@@ -29,5 +29,5 @@ class ClientRepository {
 
   std::unique_ptr<csv::Reader> csv_reader_;
   std::unique_ptr<csv::Writer> csv_writer_;
-  ConfigurationService& config_service_;
+  std::shared_ptr<IdService> id_service_;
 };

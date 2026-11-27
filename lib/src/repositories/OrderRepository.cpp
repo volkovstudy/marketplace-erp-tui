@@ -8,12 +8,12 @@
 
 #include "csv/reader.h"
 #include "csv/writer.h"
-#include "file-services/ConfigurationService.h"
 #include "models/Order.h"
 #include "models/Product.h"
 #include "models/Property.h"
 #include "repositories/ClientRepository.h"
 #include "repositories/ProductsRepository.h"
+#include "services/id-service.hpp"
 #include "utils/Utils.h"
 
 namespace {
@@ -58,13 +58,13 @@ OrderRepository::OrderRepository(std::unique_ptr<csv::Reader> reader,
                                  std::unique_ptr<csv::Writer> writer,
                                  ClientRepository& client_repo,
                                  ProductsRepository& products_repo,
-                                 ConfigurationService& config_service)
+                                 std::shared_ptr<IdService> id_service)
     : orders_(ReadAll(*reader, client_repo, products_repo)),
       csv_reader_(std::move(reader)),
       csv_writer_(std::move(writer)),
       client_repo_(client_repo),
       products_repo_(products_repo),
-      config_service_(config_service) {}
+      id_service_(std::move(id_service)) {}
 
 std::vector<Order>& OrderRepository::getAll() { return orders_; }
 
@@ -72,7 +72,7 @@ const std::vector<Order>& OrderRepository::getAll() const { return orders_; }
 
 OrderRepository::OrderId OrderRepository::save(Order order) {
   const OrderId id =
-      order.getId() == -1 ? config_service_.getNextId() : order.getId();
+      order.getId() == -1 ? id_service_->getNextId() : order.getId();
   order.setId(id);
 
   const Order& stored = orders_.emplace_back(std::move(order));

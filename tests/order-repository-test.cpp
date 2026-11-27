@@ -8,13 +8,13 @@
 
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
-#include "file-services/ConfigurationService.h"
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
 #include "repositories/ClientRepository.h"
 #include "repositories/OrderRepository.h"
 #include "repositories/ProductsRepository.h"
+#include "services/id-csv-service.hpp"
 
 namespace {
 
@@ -28,7 +28,7 @@ class OrderRepositoryTests : public ::testing::Test {
  public:
   std::unique_ptr<ClientRepository> client_repo_;
   std::unique_ptr<ProductsRepository> products_repo_;
-  std::unique_ptr<ConfigurationService> config_service_;
+  std::shared_ptr<IdCsvService> id_service_;
 
  protected:
   static inline fs::path dir_;
@@ -54,13 +54,13 @@ class OrderRepositoryTests : public ::testing::Test {
   }
 
   void SetUp() override {
-    config_service_ = std::make_unique<ConfigurationService>(
+    id_service_ = std::make_shared<IdCsvService>(
         csv::FileReader{config_file_},
         std::make_unique<csv::FileWriter>(config_file_));
 
     client_repo_ = std::make_unique<ClientRepository>(
         std::make_unique<csv::FileReader>(client_file_),
-        std::make_unique<csv::FileWriter>(client_file_), *config_service_);
+        std::make_unique<csv::FileWriter>(client_file_), id_service_);
 
     products_repo_ = std::make_unique<ProductsRepository>(
         std::make_unique<csv::FileReader>(product_file_),
@@ -70,7 +70,7 @@ class OrderRepositoryTests : public ::testing::Test {
   void TearDown() override {
     client_repo_.reset();
     products_repo_.reset();
-    config_service_.reset();
+    id_service_.reset();
   }
 
   OrderRepository MakeRepository(const std::vector<Property>& stored,
@@ -83,7 +83,7 @@ class OrderRepositoryTests : public ::testing::Test {
     EXPECT_CALL(*writer, write(ElementsAreArray(out))).Times(write_attempts);
 
     return OrderRepository{std::move(reader), std::move(writer), *client_repo_,
-                           *products_repo_, *config_service_};
+                           *products_repo_, id_service_};
   }
 };
 

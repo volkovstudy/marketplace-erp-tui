@@ -1,21 +1,18 @@
-#include "file-services/ConfigurationService.h"
+#include "services/id-csv-service.hpp"
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "csv/reader.h"
 #include "csv/writer.h"
 #include "models/Property.h"
 
-namespace {
+constexpr std::string_view kCurrentIdColumn = "current_id";
 
-const std::string kCurrentIdColumn = "current_id";
-
-}  // namespace
-
-ConfigurationService::ConfigurationService(const csv::Reader& reader,
-                                           std::unique_ptr<csv::Writer> writer)
+IdCsvService::IdCsvService(const csv::Reader& reader,
+                           std::unique_ptr<csv::Writer> writer)
     : csv_writer_(std::move(writer)) {
   for (const Property& property : reader.getAllProperties()) {
     if (property.getFieldName() == kCurrentIdColumn) {
@@ -26,16 +23,16 @@ ConfigurationService::ConfigurationService(const csv::Reader& reader,
   }
 }
 
-ConfigurationService::~ConfigurationService() { save(); }
+IdCsvService::~IdCsvService() { IdCsvService::save(); }
 
-int ConfigurationService::getNextId() {
+int IdCsvService::getNextId() {
   int next_id = current_id_ + 1;
   current_id_ = next_id;
 
   return next_id;
 }
 
-void ConfigurationService::save() {
+void IdCsvService::save() {
   Property property(kCurrentIdColumn, {std::to_string(current_id_)});
 
   csv_writer_->eraseAndWrite({property});

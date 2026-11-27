@@ -7,10 +7,10 @@
 
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
-#include "file-services/ConfigurationService.h"
 #include "repositories/ClientRepository.h"
 #include "repositories/OrderRepository.h"
 #include "repositories/ProductsRepository.h"
+#include "services/id-csv-service.hpp"
 
 static const std::string kConfigFile = "marketplace-erp/config.csv";
 static const std::string kClientsFile = "marketplace-erp/clients.csv";
@@ -30,13 +30,13 @@ class ProgramLauncher {
   std::ostream& out_;
   std::istream& in_;
 
-  ConfigurationService config_service_{
+  std::shared_ptr<IdCsvService> id_service_ = std::make_shared<IdCsvService>(
       csv::FileReader{kConfigFile},
-      std::make_unique<csv::FileWriter>(kConfigFile)};
+      std::make_unique<csv::FileWriter>(kConfigFile));
 
   ClientRepository clients_repo_{
       std::make_unique<csv::FileReader>(kClientsFile),
-      std::make_unique<csv::FileWriter>(kClientsFile), config_service_};
+      std::make_unique<csv::FileWriter>(kClientsFile), id_service_};
 
   ProductsRepository products_repo_{
       std::make_unique<csv::FileReader>(kProductsFile),
@@ -44,5 +44,5 @@ class ProgramLauncher {
 
   OrderRepository orders_repo_{std::make_unique<csv::FileReader>(kOrdersFile),
                                std::make_unique<csv::FileWriter>(kOrdersFile),
-                               clients_repo_, products_repo_, config_service_};
+                               clients_repo_, products_repo_, id_service_};
 };

@@ -9,11 +9,11 @@
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
 #include "csv/reader.h"
-#include "file-services/ConfigurationService.h"
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
 #include "repositories/ClientRepository.h"
+#include "services/id-csv-service.hpp"
 
 namespace {
 
@@ -26,7 +26,7 @@ using ::testing::StrictMock;
 
 class ClientRepositoryTests : public ::testing::Test {
  public:
-  std::unique_ptr<ConfigurationService> config_service_;
+  std::shared_ptr<IdCsvService> id_service_;
 
  protected:
   static inline fs::path dir_;
@@ -48,12 +48,12 @@ class ClientRepositoryTests : public ::testing::Test {
   }
 
   void SetUp() override {
-    config_service_ = std::make_unique<ConfigurationService>(
+    id_service_ = std::make_shared<IdCsvService>(
         csv::FileReader{config_file_},
         std::make_unique<csv::FileWriter>(config_file_));
   }
 
-  void TearDown() override { config_service_.reset(); }
+  void TearDown() override { id_service_.reset(); }
 
   ClientRepository MakeReadOnlyRepository(
       const std::vector<Property>& stored) const {
@@ -62,7 +62,7 @@ class ClientRepositoryTests : public ::testing::Test {
 
     return ClientRepository{std::move(reader),
                             std::make_unique<StrictMock<MockWriter>>(),
-                            *config_service_};
+                            id_service_};
   }
 };
 
@@ -85,7 +85,7 @@ TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
   EXPECT_CALL(*writer, write(ElementsAreArray(kExpectedOutput)));
 
   ClientRepository client_repo{std::move(reader), std::move(writer),
-                               *config_service_};
+                               id_service_};
 
   ClientRepository::ClientId id = client_repo.save(kClient);
 
@@ -103,7 +103,7 @@ TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
   EXPECT_CALL(*writer, write(ElementsAreArray(kExpectedOutput)));
 
   ClientRepository client_repo{std::move(reader), std::move(writer),
-                               *config_service_};
+                               id_service_};
 
   const Client kClient{"Foo", "foo@example.com"};
   ClientRepository::ClientId id = client_repo.save(kClient);

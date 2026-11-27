@@ -9,9 +9,9 @@
 
 #include "csv/reader.h"
 #include "csv/writer.h"
-#include "file-services/ConfigurationService.h"
 #include "models/Client.h"
 #include "models/Property.h"
+#include "services/id-service.hpp"
 #include "utils/Utils.h"
 
 namespace {
@@ -45,11 +45,11 @@ std::vector<Client> ReadClients(const csv::Reader& csv_reader) {
 
 ClientRepository::ClientRepository(std::unique_ptr<csv::Reader> reader,
                                    std::unique_ptr<csv::Writer> writer,
-                                   ConfigurationService& config_service)
+                                   std::shared_ptr<IdService> id_service)
     : clients_(ReadClients(*reader)),
       csv_reader_(std::move(reader)),
       csv_writer_(std::move(writer)),
-      config_service_(config_service) {}
+      id_service_(std::move(id_service)) {}
 
 std::vector<Client>& ClientRepository::getAll() { return clients_; }
 
@@ -63,7 +63,7 @@ std::optional<Client> ClientRepository::getById(int id) const {
 
 ClientRepository::ClientId ClientRepository::save(Client client) {
   const ClientId id =
-      client.getId() == -1 ? config_service_.getNextId() : client.getId();
+      client.getId() == -1 ? id_service_->getNextId() : client.getId();
   client.setId(id);
 
   const Client& stored = clients_.emplace_back(std::move(client));

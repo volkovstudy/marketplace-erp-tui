@@ -40,13 +40,18 @@ std::vector<Product> ProductsRepository::getForOrderId(int id) const {
 
 void ProductsRepository::save(const std::vector<Product>& products,
                               int order_id) {
-  std::string id_str = std::to_string(order_id);
+  std::vector<std::string> names;
+  names.reserve(products.size());
+
+  std::vector<std::string> amounts;
+  amounts.reserve(products.size());
+
+  const std::vector ids(products.size(), std::to_string(order_id));
 
   for (const auto& product : products) {
-    Property name("name", {product.getName()});
-    Property amount("amount", {std::to_string(product.getAmount())});
-    Property orderIdProperty("order_id", {id_str});
-
-    csv_writer_->write({name, amount, orderIdProperty});
+    names.emplace_back(product.getName());
+    amounts.emplace_back(std::to_string(product.getAmount()));
   }
+
+  csv_writer_->write({{"name", names}, {"amount", amounts}, {"order_id", ids}});
 }

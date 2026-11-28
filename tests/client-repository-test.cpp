@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "mocks/mock-id-service.h"
@@ -14,34 +15,11 @@ namespace {
 
 using ::testing::ElementsAre;
 using ::testing::ElementsAreArray;
+using ::testing::Optional;
 using ::testing::Return;
 using ::testing::StrictMock;
 
-enum class Options { READ_ONLY, ONE_WRITE, ONE_WRITE_AND_ID };
-
-ClientRepository MakeRepository(const std::vector<Property>& stored,
-                                const std::vector<Property>& out,
-                                Options options, int generated_id = 0) {
-  auto reader = std::make_unique<StrictMock<MockReader>>();
-  EXPECT_CALL(*reader, getAllProperties()).WillOnce(Return(stored));
-
-  auto writer = std::make_unique<StrictMock<MockWriter>>();
-  auto id_service = std::make_shared<StrictMock<MockIdService>>();
-
-  switch (options) {
-    case Options::ONE_WRITE_AND_ID:
-      EXPECT_CALL(*id_service, getNextId()).WillOnce(Return(generated_id));
-      [[fallthrough]];
-    case Options::ONE_WRITE:
-      EXPECT_CALL(*writer, write(ElementsAreArray(out)));
-      break;
-    default:
-      break;
-  }
-
-  return ClientRepository{std::move(reader), std::move(writer),
-                          std::move(id_service)};
-}
+constexpr ClientRepository::ClientId kGeneratedId = 50;
 
 std::vector<Property> MakeProperties(const Client& client) {
   return {{"id", {std::to_string(client.getId())}},
@@ -49,59 +27,89 @@ std::vector<Property> MakeProperties(const Client& client) {
           {"email", {client.getEmail()}}};
 }
 
+class ClientRepositoryTests : public testing::Test {
+ protected:
+  void ExpectEmptyStorage() { ExpectStorage({}); }
+
+  void ExpectStorageContains(const Client& client) {
+    ExpectStorage(MakeProperties(client));
+  }
+
+  void ExpectWriteOf(const Client& client) {
+    EXPECT_CALL(*writer_, write(ElementsAreArray(MakeProperties(client))));
+  }
+
+  void ExpectNextId(ClientRepository::ClientId id) {
+    EXPECT_CALL(*id_service_, getNextId()).WillOnce(Return(id));
+  }
+
+  ClientRepository CreateRepository() {
+    return ClientRepository{std::move(reader_), std::move(writer_),
+                            id_service_};
+  }
+
+ private:
+  void ExpectStorage(std::vector<Property>&& stored) {
+    EXPECT_CALL(*reader_, getAllProperties())
+        .WillOnce(Return(std::move(stored)));
+  }
+
+  std::unique_ptr<StrictMock<MockReader>> reader_ =
+      std::make_unique<StrictMock<MockReader>>();
+  std::unique_ptr<StrictMock<MockWriter>> writer_ =
+      std::make_unique<StrictMock<MockWriter>>();
+  std::shared_ptr<StrictMock<MockIdService>> id_service_ =
+      std::make_shared<StrictMock<MockIdService>>();
+};
+
 }  // namespace
 
-TEST(ClientRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
-  const Client kClient{1, "Foo", "foo@example.com"};
-  const std::vector<Property> kExpectedOut = MakeProperties(kClient);
+TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
+  const Client client{1, "Foo", "foo@example.com"};
 
-  auto client_repo = MakeRepository({}, kExpectedOut, Options::ONE_WRITE);
+  ExpectEmptyStorage();
+  ExpectWriteOf(client);
+  ClientRepository repository = CreateRepository();
 
-  ClientRepository::ClientId id = client_repo.save(kClient);
+  const ClientRepository::ClientId id = repository.save(client);
 
   EXPECT_EQ(id, 1);
 }
 
-TEST(ClientRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
-  const std::vector<Property> kExpectedOut =
-      MakeProperties({50, "Foo", "foo@example.com"});
+TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
+  const Client client{"Foo", "foo@example.com"};
 
-  auto client_repo =
-      MakeRepository({}, kExpectedOut, Options::ONE_WRITE_AND_ID, 50);
+  ExpectEmptyStorage();
+  ExpectNextId(kGeneratedId);
+  ExpectWriteOf({kGeneratedId, "Foo", "foo@example.com"});
+  ClientRepository repository = CreateRepository();
 
-  const Client kClient{"Foo", "foo@example.com"};
-  ClientRepository::ClientId id = client_repo.save(kClient);
+  const ClientRepository::ClientId id = repository.save(client);
 
-  EXPECT_EQ(id, 50);
+  EXPECT_EQ(id, kGeneratedId);
 }
 
-TEST(ClientRepositoryTests, GetAll_OneClientInStorage_ReturnsThatClient) {
-  const Client kClient{1, "Foo", "foo@example.com"};
-  const std::vector<Property> kStored = MakeProperties(kClient);
+TEST_F(ClientRepositoryTests, GetAll_OneClientInStorage_ReturnsThatClient) {
+  const Client client{1, "Foo", "foo@example.com"};
 
-  auto client_repo = MakeRepository(kStored, {}, Options::READ_ONLY);
+  ExpectStorageContains(client);
+  const ClientRepository repository = CreateRepository();
 
-  const std::vector<Client>& clients = client_repo.getAll();
-
-  EXPECT_THAT(clients, ElementsAre(kClient));
+  EXPECT_THAT(repository.getAll(), ElementsAre(client));
 }
 
-TEST(ClientRepositoryTests, GetById_OneClientInStorage_ReturnsThatClient) {
-  const Client kClient{1, "Foo", "foo@example.com"};
-  const std::vector<Property> kStored = MakeProperties(kClient);
+TEST_F(ClientRepositoryTests, GetById_OneClientInStorage_ReturnsThatClient) {
+  const Client client{1, "Foo", "foo@example.com"};
 
-  auto client_repo = MakeRepository(kStored, {}, Options::READ_ONLY);
+  ExpectStorageContains(client);
+  const ClientRepository repository = CreateRepository();
 
-  std::optional<Client> client = client_repo.getById(1);
-
-  ASSERT_TRUE(client.has_value());
-  ASSERT_EQ(client.value(), kClient);
+  EXPECT_THAT(repository.getById(1), Optional(client));
 }
 
-TEST(ClientRepositoryTests, GetById_EmptyStorage_ReturnsEmptyOptional) {
-  auto client_repo = MakeRepository({}, {}, Options::READ_ONLY);
+TEST_F(ClientRepositoryTests, GetById_EmptyStorage_ReturnsEmptyOptional) {
+  ExpectEmptyStorage();
+  const ClientRepository repository = CreateRepository();
 
-  std::optional<Client> client = client_repo.getById(1);
-
-  ASSERT_FALSE(client.has_value());
+  EXPECT_EQ(repository.getById(1), std::nullopt);
 }

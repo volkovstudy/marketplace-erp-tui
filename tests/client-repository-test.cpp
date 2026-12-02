@@ -29,17 +29,17 @@ std::vector<Property> MakeProperties(const Client& client) {
 
 class ClientRepositoryTests : public testing::Test {
  protected:
-  void ExpectEmptyStorage() { ExpectStorage({}); }
+  void ExpectEmptyStorage() const { ExpectStorage({}); }
 
-  void ExpectStorageContains(const Client& client) {
+  void ExpectStorageContains(const Client& client) const {
     ExpectStorage(MakeProperties(client));
   }
 
-  void ExpectWriteOf(const Client& client) {
+  void ExpectWriteOf(const Client& client) const {
     EXPECT_CALL(*writer_, write(ElementsAreArray(MakeProperties(client))));
   }
 
-  void ExpectNextId(ClientRepository::ClientId id) {
+  void ExpectNextId(ClientRepository::ClientId id) const {
     EXPECT_CALL(*id_service_, getNextId()).WillOnce(Return(id));
   }
 
@@ -49,7 +49,7 @@ class ClientRepositoryTests : public testing::Test {
   }
 
  private:
-  void ExpectStorage(std::vector<Property>&& stored) {
+  void ExpectStorage(std::vector<Property>&& stored) const {
     EXPECT_CALL(*reader_, getAllProperties())
         .WillOnce(Return(std::move(stored)));
   }

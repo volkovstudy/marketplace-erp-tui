@@ -8,13 +8,13 @@
 
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
+#include "mocks/mock-client-repository.h"
 #include "mocks/mock-id-service.h"
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
 #include "repositories/OrderRepository.h"
 #include "repositories/ProductsRepository.h"
-#include "repositories/client-csv-repository.hpp"
 
 namespace {
 
@@ -32,7 +32,6 @@ std::vector<Property> MakeProperties(const std::string& id,
 class OrderRepositoryTests : public ::testing::Test {
  protected:
   static inline fs::path dir_;
-  static inline std::string client_file_;
   static inline std::string product_file_;
 
   static void SetUpTestSuite() {
@@ -42,7 +41,6 @@ class OrderRepositoryTests : public ::testing::Test {
     fs::create_directories(dir_, ec);
     ASSERT_FALSE(ec) << "Cannot create " << dir_ << ": " << ec.message();
 
-    client_file_ = dir_ / "clients-test.csv";
     product_file_ = dir_ / "products-test.csv";
   }
 
@@ -80,13 +78,11 @@ class OrderRepositoryTests : public ::testing::Test {
   std::unique_ptr<StrictMock<MockWriter>> writer_ =
       std::make_unique<StrictMock<MockWriter>>();
 
+  std::shared_ptr<StrictMock<MockClientRepository>> client_repo_ =
+      std::make_shared<StrictMock<MockClientRepository>>();
+
   std::shared_ptr<StrictMock<MockIdService>> id_service_ =
       std::make_shared<StrictMock<MockIdService>>();
-
-  std::shared_ptr<ClientCsvRepository> client_repo_ =
-      std::make_shared<ClientCsvRepository>(
-          std::make_unique<csv::FileReader>(client_file_),
-          std::make_unique<csv::FileWriter>(client_file_), id_service_);
 
   std::unique_ptr<ProductsRepository> products_repo_ =
       std::make_unique<ProductsRepository>(

@@ -18,32 +18,35 @@ using ::testing::Return;
 using ::testing::StrictMock;
 
 class ProductsRepositoryTests : public ::testing::Test {
- protected:
-  ProductsRepository MakeRepository(const std::vector<Property>& stored,
-                                    int read_attempts,
-                                    const std::vector<Property>& out,
-                                    int write_attempts) const {
-    auto reader = std::make_unique<StrictMock<MockReader>>();
-    EXPECT_CALL(*reader, getAllProperties())
-        .Times(read_attempts)
-        .WillRepeatedly(Return(stored));
+ public:
+  void ExpectEmptyStorage() const { ExpectStorage({}); }
 
-    auto writer = std::make_unique<StrictMock<MockWriter>>();
-    EXPECT_CALL(*writer, write(ElementsAreArray(out))).Times(write_attempts);
-
-    return ProductsRepository{std::move(reader), std::move(writer)};
+  void ExpectStorage(const std::vector<Property>& stored) const {
+    EXPECT_CALL(*reader_, getAllProperties()).WillOnce(Return(stored));
   }
+
+  void ExpectWriteOf(const std::vector<Property>& out) const {
+    EXPECT_CALL(*writer_, write(ElementsAreArray(out)));
+  }
+
+  ProductsRepository CreateRepository() {
+    return ProductsRepository{std::move(reader_), std::move(writer_)};
+  }
+
+ private:
+  std::unique_ptr<StrictMock<MockReader>> reader_ =
+      std::make_unique<StrictMock<MockReader>>();
+  std::unique_ptr<StrictMock<MockWriter>> writer_ =
+      std::make_unique<StrictMock<MockWriter>>();
 };
 
 }  // namespace
 
 TEST_F(ProductsRepositoryTests, Save_EmptyStorage_WritesAllFields) {
-  const std::vector<Property> kExpectedOut = {
-      {"name", {"tomato", "cucumbers", "tv"}},
-      {"amount", {"10", "3", "1"}},
-      {"order_id", {"1", "1", "1"}}};
-
-  ProductsRepository products_repo = MakeRepository({}, 0, kExpectedOut, 1);
+  ExpectWriteOf({{"name", {"tomato", "cucumbers", "tv"}},
+                 {"amount", {"10", "3", "1"}},
+                 {"order_id", {"1", "1", "1"}}});
+  ProductsRepository products_repo = CreateRepository();
 
   const std::vector<Product> products = {
       {"tomato", 10}, {"cucumbers", 3}, {"tv", 1}};
@@ -53,11 +56,10 @@ TEST_F(ProductsRepositoryTests, Save_EmptyStorage_WritesAllFields) {
 
 TEST_F(ProductsRepositoryTests,
        GetForOrderId_TwoProductsInStorage_ReturnsTheseProducts) {
-  const std::vector<Property> kStored = {{"name", {"tomato", "tv"}},
-                                         {"amount", {"10", "1"}},
-                                         {"order_id", {"1", "1"}}};
-
-  const ProductsRepository products_repo = MakeRepository(kStored, 1, {}, 0);
+  ExpectStorage({{"name", {"tomato", "tv"}},
+                 {"amount", {"10", "1"}},
+                 {"order_id", {"1", "1"}}});
+  const ProductsRepository products_repo = CreateRepository();
 
   const std::vector<Product> products = products_repo.getForOrderId(1);
 
@@ -65,11 +67,10 @@ TEST_F(ProductsRepositoryTests,
 }
 
 TEST_F(ProductsRepositoryTests, GetForOrderId_WrongOrderId_ReturnsEmpty) {
-  const std::vector<Property> kStored = {{"name", {"tomato", "tv"}},
-                                         {"amount", {"10", "1"}},
-                                         {"order_id", {"1", "1"}}};
-
-  const ProductsRepository products_repo = MakeRepository(kStored, 1, {}, 0);
+  ExpectStorage({{"name", {"tomato", "tv"}},
+                 {"amount", {"10", "1"}},
+                 {"order_id", {"1", "1"}}});
+  const ProductsRepository products_repo = CreateRepository();
 
   const std::vector<Product> products = products_repo.getForOrderId(2);
 
@@ -77,7 +78,8 @@ TEST_F(ProductsRepositoryTests, GetForOrderId_WrongOrderId_ReturnsEmpty) {
 }
 
 TEST_F(ProductsRepositoryTests, GetForOrderId_EmptyStorage_ReturnsEmpty) {
-  const ProductsRepository products_repo = MakeRepository({}, 1, {}, 0);
+  ExpectEmptyStorage();
+  const ProductsRepository products_repo = CreateRepository();
 
   const std::vector<Product> products = products_repo.getForOrderId(1);
 

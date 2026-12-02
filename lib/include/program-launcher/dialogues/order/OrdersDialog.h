@@ -1,11 +1,14 @@
 #pragma once
 
+#include <memory>
+
 #include "repositories/OrderRepository.h"
-#include "repositories/ClientRepository.h"
+#include "repositories/client-repository.hpp"
 
 class OrdersDialog {
  public:
-  explicit OrdersDialog(OrderRepository& orders_repo, ClientRepository& clients_repo);
+  explicit OrdersDialog(OrderRepository& orders_repo,
+                        std::shared_ptr<ClientRepository> clients_repo);
 
   void openManagementDialog();
   void addNewOrder();
@@ -15,5 +18,5 @@ class OrdersDialog {
   bool getChoiceAndExecuteActionAndReturnQuitResult();
 
   OrderRepository& orders_repo_;
-  ClientRepository& clients_repo_;
+  std::shared_ptr<ClientRepository> clients_repo_;
 };

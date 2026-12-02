@@ -8,7 +8,7 @@ set(
     src/csv/file-writer.cpp
     src/csv/utils.cpp
     src/services/id-csv-service.cpp
-    src/repositories/ClientRepository.cpp
+    src/repositories/client-csv-repository.cpp
     src/repositories/ProductsRepository.cpp
     src/repositories/OrderRepository.cpp
     src/table-printer/TablePrinter.cpp

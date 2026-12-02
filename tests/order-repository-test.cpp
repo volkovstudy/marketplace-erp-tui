@@ -12,9 +12,9 @@
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
-#include "repositories/ClientRepository.h"
 #include "repositories/OrderRepository.h"
 #include "repositories/ProductsRepository.h"
+#include "repositories/client-csv-repository.hpp"
 
 namespace {
 
@@ -64,8 +64,8 @@ class OrderRepositoryTests : public ::testing::Test {
   }
 
   OrderRepository CreateRepository() {
-    return OrderRepository{std::move(reader_), std::move(writer_),
-                           *client_repo_, *products_repo_, id_service_};
+    return OrderRepository{std::move(reader_), std::move(writer_), client_repo_,
+                           *products_repo_, id_service_};
   }
 
  private:
@@ -83,8 +83,8 @@ class OrderRepositoryTests : public ::testing::Test {
   std::shared_ptr<StrictMock<MockIdService>> id_service_ =
       std::make_shared<StrictMock<MockIdService>>();
 
-  std::unique_ptr<ClientRepository> client_repo_ =
-      std::make_unique<ClientRepository>(
+  std::shared_ptr<ClientCsvRepository> client_repo_ =
+      std::make_shared<ClientCsvRepository>(
           std::make_unique<csv::FileReader>(client_file_),
           std::make_unique<csv::FileWriter>(client_file_), id_service_);
 

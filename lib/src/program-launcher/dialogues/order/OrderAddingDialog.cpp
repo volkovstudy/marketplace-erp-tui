@@ -1,16 +1,18 @@
 #include "program-launcher/dialogues/order/OrderAddingDialog.h"
 
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "models/Client.h"
 #include "models/Order.h"
-#include "repositories/ClientRepository.h"
 #include "repositories/OrderRepository.h"
 #include "repositories/ProductsRepository.h"
+#include "repositories/client-repository.hpp"
 #include "utils/Utils.h"
 
 #define pathToClientsFile "marketplace-erp/clients.csv"
@@ -158,9 +160,10 @@ void saveOrder(Order& order, OrderRepository& orders_repo) {
 
 }  // namespace
 
-OrderAddingDialog::OrderAddingDialog(OrderRepository& orders_repo,
-                                     ClientRepository& clients_repo)
-    : orders_repo_(orders_repo), clients_repo_(clients_repo) {}
+OrderAddingDialog::OrderAddingDialog(
+    OrderRepository& orders_repo,
+    std::shared_ptr<ClientRepository> clients_repo)
+    : orders_repo_(orders_repo), clients_repo_(std::move(clients_repo)) {}
 
 void OrderAddingDialog::addOrder() {
   std::cout << "Now you're going to add new order." << std::endl << std::endl;
@@ -169,7 +172,7 @@ void OrderAddingDialog::addOrder() {
   std::vector<Product> products{};
 
   try {
-    getInformationAboutOrder(client, products, clients_repo_);
+    getInformationAboutOrder(client, products, *clients_repo_);
   } catch (std::exception& exception) {
     std::cout << "There are no clients! Add new client!" << std::endl;
     return;
@@ -205,7 +208,7 @@ void OrderAddingDialog::addOrder() {
 
       products = {};
 
-      getInformationAboutOrder(client, products, clients_repo_);
+      getInformationAboutOrder(client, products, *clients_repo_);
     } else if (program == cancelChar) {
       std::cout << std::endl << "You left adding new order." << std::endl;
       return;

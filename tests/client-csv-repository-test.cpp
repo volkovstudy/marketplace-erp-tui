@@ -1,3 +1,5 @@
+#include "repositories/client-csv-repository.hpp"
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -9,7 +11,6 @@
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
-#include "repositories/ClientRepository.h"
 
 namespace {
 
@@ -27,7 +28,7 @@ std::vector<Property> MakeProperties(const Client& client) {
           {"email", {client.getEmail()}}};
 }
 
-class ClientRepositoryTests : public testing::Test {
+class ClientCsvRepositoryTests : public testing::Test {
  protected:
   void ExpectEmptyStorage() const { ExpectStorage({}); }
 
@@ -43,9 +44,9 @@ class ClientRepositoryTests : public testing::Test {
     EXPECT_CALL(*id_service_, getNextId()).WillOnce(Return(id));
   }
 
-  ClientRepository CreateRepository() {
-    return ClientRepository{std::move(reader_), std::move(writer_),
-                            id_service_};
+  ClientCsvRepository CreateRepository() {
+    return ClientCsvRepository{std::move(reader_), std::move(writer_),
+                               id_service_};
   }
 
  private:
@@ -64,52 +65,53 @@ class ClientRepositoryTests : public testing::Test {
 
 }  // namespace
 
-TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
+TEST_F(ClientCsvRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
   const Client client{1, "Foo", "foo@example.com"};
 
   ExpectEmptyStorage();
   ExpectWriteOf(client);
-  ClientRepository repository = CreateRepository();
+  ClientCsvRepository repository = CreateRepository();
 
   const ClientRepository::ClientId id = repository.save(client);
 
   EXPECT_EQ(id, 1);
 }
 
-TEST_F(ClientRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
+TEST_F(ClientCsvRepositoryTests,
+       Save_EmptyStorageAndUseConfigId_WritesAllFields) {
   const Client client{"Foo", "foo@example.com"};
 
   ExpectEmptyStorage();
   ExpectNextId(kGeneratedId);
   ExpectWriteOf({kGeneratedId, "Foo", "foo@example.com"});
-  ClientRepository repository = CreateRepository();
+  ClientCsvRepository repository = CreateRepository();
 
   const ClientRepository::ClientId id = repository.save(client);
 
   EXPECT_EQ(id, kGeneratedId);
 }
 
-TEST_F(ClientRepositoryTests, GetAll_OneClientInStorage_ReturnsThatClient) {
+TEST_F(ClientCsvRepositoryTests, GetAll_OneClientInStorage_ReturnsThatClient) {
   const Client client{1, "Foo", "foo@example.com"};
 
   ExpectStorageContains(client);
-  const ClientRepository repository = CreateRepository();
+  const ClientCsvRepository repository = CreateRepository();
 
   EXPECT_THAT(repository.getAll(), ElementsAre(client));
 }
 
-TEST_F(ClientRepositoryTests, GetById_OneClientInStorage_ReturnsThatClient) {
+TEST_F(ClientCsvRepositoryTests, GetById_OneClientInStorage_ReturnsThatClient) {
   const Client client{1, "Foo", "foo@example.com"};
 
   ExpectStorageContains(client);
-  const ClientRepository repository = CreateRepository();
+  const ClientCsvRepository repository = CreateRepository();
 
   EXPECT_THAT(repository.getById(1), Optional(client));
 }
 
-TEST_F(ClientRepositoryTests, GetById_EmptyStorage_ReturnsEmptyOptional) {
+TEST_F(ClientCsvRepositoryTests, GetById_EmptyStorage_ReturnsEmptyOptional) {
   ExpectEmptyStorage();
-  const ClientRepository repository = CreateRepository();
+  const ClientCsvRepository repository = CreateRepository();
 
   EXPECT_EQ(repository.getById(1), std::nullopt);
 }

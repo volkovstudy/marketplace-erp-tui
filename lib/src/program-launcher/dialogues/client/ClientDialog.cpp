@@ -2,13 +2,16 @@
 
 #include <cstdint>
 #include <istream>
+#include <memory>
 #include <ostream>
 #include <print>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "program-launcher/dialogues/Menus.h"
 #include "program-launcher/dialogues/client/ClientAddingDialog.h"
+#include "repositories/client-repository.hpp"
 #include "table-printer/TablePrinter.h"
 
 namespace {
@@ -28,8 +31,8 @@ constexpr menus::Menu<ListAction, 1> kListMenu{
 }  // namespace
 
 ClientDialog::ClientDialog(std::ostream& out, std::istream& in,
-                           ClientRepository& repo)
-    : out_(out), in_(in), repo_(repo) {}
+                           std::shared_ptr<ClientRepository> repo)
+    : out_(out), in_(in), repo_(std::move(repo)) {}
 
 void ClientDialog::openManagement() {
   std::print(out_, "You opened clients management section. ");
@@ -68,7 +71,7 @@ void ClientDialog::addNewClient() {
 }
 
 void ClientDialog::listAllClients() {
-  const std::vector<Client>& clients = repo_.getAll();
+  const std::vector<Client>& clients = repo_->getAll();
 
   if (clients.empty()) {
     std::println(out_, "There are no clients!");

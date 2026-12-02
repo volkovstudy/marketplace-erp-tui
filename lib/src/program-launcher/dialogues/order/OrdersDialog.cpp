@@ -1,12 +1,14 @@
 #include "program-launcher/dialogues/order/OrdersDialog.h"
 
 #include <iostream>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "program-launcher/dialogues/order/OrderAddingDialog.h"
-#include "repositories/ClientRepository.h"
 #include "repositories/OrderRepository.h"
+#include "repositories/client-repository.hpp"
 #include "table-printer/TablePrinter.h"
 #include "utils/Utils.h"
 
@@ -31,8 +33,8 @@ void printSectionVariants() {
 }  // namespace
 
 OrdersDialog::OrdersDialog(OrderRepository& orders_repo,
-                           ClientRepository& clients_repo)
-    : orders_repo_(orders_repo), clients_repo_(clients_repo) {}
+                           std::shared_ptr<ClientRepository> clients_repo)
+    : orders_repo_(orders_repo), clients_repo_(std::move(clients_repo)) {}
 
 void OrdersDialog::openManagementDialog() {
   std::cout << "You opened orders management section. ";

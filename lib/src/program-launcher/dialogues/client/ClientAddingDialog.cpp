@@ -1,6 +1,7 @@
 #include "program-launcher/dialogues/client/ClientAddingDialog.h"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <print>
 #include <string>
@@ -8,7 +9,7 @@
 #include <utility>
 
 #include "models/Client.h"
-#include "repositories/ClientRepository.h"
+#include "repositories/client-repository.hpp"
 #include "utils/Utils.h"
 
 namespace {
@@ -41,8 +42,8 @@ constexpr std::optional<UserChoice> ParseUserChoice(std::string_view input) {
 }  // namespace
 
 ClientAddingDialog::ClientAddingDialog(std::ostream& out, std::istream& in,
-                                       ClientRepository& repo)
-    : out_(out), in_(in), repo_(repo) {}
+                                       std::shared_ptr<ClientRepository> repo)
+    : out_(out), in_(in), repo_(std::move(repo)) {}
 
 void ClientAddingDialog::addClient() {
   std::print(out_, "Now you're going to add new client.\n");
@@ -76,7 +77,7 @@ void ClientAddingDialog::addClient() {
     switch (choice.value()) {
       using enum UserChoice;
       case Yes:
-        repo_.save(std::move(client));
+        repo_->save(std::move(client));
         std::println(out_, "\nClient added.");
         return;
 

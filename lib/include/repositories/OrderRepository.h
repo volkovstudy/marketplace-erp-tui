@@ -5,8 +5,8 @@
 #include "csv/reader.h"
 #include "csv/writer.h"
 #include "models/Order.h"
-#include "repositories/ClientRepository.h"
 #include "repositories/ProductsRepository.h"
+#include "repositories/client-repository.hpp"
 #include "services/id-service.hpp"
 
 class OrderRepository {
@@ -15,7 +15,7 @@ class OrderRepository {
 
   explicit OrderRepository(std::unique_ptr<csv::Reader> reader,
                            std::unique_ptr<csv::Writer> writer,
-                           ClientRepository& client_repo,
+                           std::shared_ptr<ClientRepository> client_repo,
                            ProductsRepository& products_repo,
                            std::shared_ptr<IdService> id_service);
 
@@ -30,7 +30,7 @@ class OrderRepository {
   std::unique_ptr<csv::Reader> csv_reader_;
   std::unique_ptr<csv::Writer> csv_writer_;
 
-  ClientRepository& client_repo_;
+  std::shared_ptr<ClientRepository> client_repo_;
   ProductsRepository& products_repo_;
   std::shared_ptr<IdService> id_service_;
 };

@@ -1,4 +1,4 @@
-#include "repositories/ClientRepository.h"
+#include "repositories/client-csv-repository.hpp"
 
 #include <memory>
 #include <optional>
@@ -43,25 +43,27 @@ std::vector<Client> ReadClients(const csv::Reader& csv_reader) {
 
 }  // namespace
 
-ClientRepository::ClientRepository(std::unique_ptr<csv::Reader> reader,
-                                   std::unique_ptr<csv::Writer> writer,
-                                   std::shared_ptr<IdService> id_service)
+ClientCsvRepository::ClientCsvRepository(std::unique_ptr<csv::Reader> reader,
+                                         std::unique_ptr<csv::Writer> writer,
+                                         std::shared_ptr<IdService> id_service)
     : clients_(ReadClients(*reader)),
       csv_reader_(std::move(reader)),
       csv_writer_(std::move(writer)),
       id_service_(std::move(id_service)) {}
 
-std::vector<Client>& ClientRepository::getAll() { return clients_; }
+std::vector<Client>& ClientCsvRepository::getAll() { return clients_; }
 
-const std::vector<Client>& ClientRepository::getAll() const { return clients_; }
+const std::vector<Client>& ClientCsvRepository::getAll() const {
+  return clients_;
+}
 
-std::optional<Client> ClientRepository::getById(int id) const {
+std::optional<Client> ClientCsvRepository::getById(int id) const {
   const auto it = std::ranges::find(clients_, id, &Client::getId);
 
   return it == clients_.end() ? std::nullopt : std::optional{*it};
 }
 
-ClientRepository::ClientId ClientRepository::save(Client client) {
+ClientRepository::ClientId ClientCsvRepository::save(Client client) {
   const ClientId id =
       client.getId() == -1 ? id_service_->getNextId() : client.getId();
   client.setId(id);

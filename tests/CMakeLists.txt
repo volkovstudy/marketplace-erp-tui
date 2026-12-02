@@ -14,7 +14,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(
         marketplace-erp-tui-tests
-        client-repository-test.cpp
+        client-csv-repository-test.cpp
         id-csv-service-test.cpp
         order-repository-test.cpp
         products-repository-test.cpp

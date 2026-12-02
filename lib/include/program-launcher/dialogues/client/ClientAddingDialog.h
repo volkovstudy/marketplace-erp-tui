@@ -1,16 +1,17 @@
 #pragma once
 
 #include <istream>
+#include <memory>
 #include <ostream>
 #include <string>
 
 #include "models/Client.h"
-#include "repositories/ClientRepository.h"
+#include "repositories/client-repository.hpp"
 
 class ClientAddingDialog {
  public:
   explicit ClientAddingDialog(std::ostream& out, std::istream& in,
-                              ClientRepository& repo);
+                              std::shared_ptr<ClientRepository> repo);
 
   void addClient();
 
@@ -20,5 +21,5 @@ class ClientAddingDialog {
   std::ostream& out_;
   std::istream& in_;
 
-  ClientRepository& repo_;
+  std::shared_ptr<ClientRepository> repo_;
 };

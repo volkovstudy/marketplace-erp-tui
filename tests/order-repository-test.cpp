@@ -8,13 +8,13 @@
 
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
+#include "mocks/mock-id-service.h"
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
 #include "repositories/ClientRepository.h"
 #include "repositories/OrderRepository.h"
 #include "repositories/ProductsRepository.h"
-#include "services/id-csv-service.hpp"
 
 namespace {
 
@@ -24,17 +24,16 @@ using ::testing::ElementsAreArray;
 using ::testing::Return;
 using ::testing::StrictMock;
 
-class OrderRepositoryTests : public ::testing::Test {
- public:
-  std::unique_ptr<ClientRepository> client_repo_;
-  std::unique_ptr<ProductsRepository> products_repo_;
-  std::shared_ptr<IdCsvService> id_service_;
+std::vector<Property> MakeProperties(const std::string& id,
+                                     const std::string& order_id) {
+  return {{"id", {id}}, {"client_id", {order_id}}};
+}
 
+class OrderRepositoryTests : public ::testing::Test {
  protected:
   static inline fs::path dir_;
   static inline std::string client_file_;
   static inline std::string product_file_;
-  static inline std::string config_file_;
 
   static void SetUpTestSuite() {
     dir_ = fs::path(::testing::TempDir()) / "marketplace_erp_tui_tests";
@@ -45,7 +44,6 @@ class OrderRepositoryTests : public ::testing::Test {
 
     client_file_ = dir_ / "clients-test.csv";
     product_file_ = dir_ / "products-test.csv";
-    config_file_ = dir_ / "config-test.csv";
   }
 
   static void TearDownTestSuite() {
@@ -53,70 +51,76 @@ class OrderRepositoryTests : public ::testing::Test {
     fs::remove_all(dir_, ec);
   }
 
-  void SetUp() override {
-    id_service_ = std::make_shared<IdCsvService>(
-        csv::FileReader{config_file_},
-        std::make_unique<csv::FileWriter>(config_file_));
+  void ExpectEmptyStorage() const { ExpectStorage({}); }
 
-    client_repo_ = std::make_unique<ClientRepository>(
-        std::make_unique<csv::FileReader>(client_file_),
-        std::make_unique<csv::FileWriter>(client_file_), id_service_);
-
-    products_repo_ = std::make_unique<ProductsRepository>(
-        std::make_unique<csv::FileReader>(product_file_),
-        std::make_unique<csv::FileWriter>(product_file_));
+  void ExpectWriteOfOrderWith(const std::string& id,
+                              const std::string& order_id) const {
+    EXPECT_CALL(*writer_,
+                write(ElementsAreArray(MakeProperties(id, order_id))));
   }
 
-  void TearDown() override {
-    client_repo_.reset();
-    products_repo_.reset();
-    id_service_.reset();
+  void ExpectNextId(OrderRepository::OrderId id) const {
+    EXPECT_CALL(*id_service_, getNextId()).WillOnce(Return(id));
   }
 
-  OrderRepository MakeRepository(const std::vector<Property>& stored,
-                                 const std::vector<Property>& out,
-                                 int write_attempts = 1) {
-    auto reader = std::make_unique<StrictMock<MockReader>>();
-    EXPECT_CALL(*reader, getAllProperties()).WillOnce(Return(stored));
-
-    auto writer = std::make_unique<StrictMock<MockWriter>>();
-    EXPECT_CALL(*writer, write(ElementsAreArray(out))).Times(write_attempts);
-
-    return OrderRepository{std::move(reader), std::move(writer), *client_repo_,
-                           *products_repo_, id_service_};
+  OrderRepository CreateRepository() {
+    return OrderRepository{std::move(reader_), std::move(writer_),
+                           *client_repo_, *products_repo_, id_service_};
   }
+
+ private:
+  void ExpectStorage(std::vector<Property>&& stored) const {
+    EXPECT_CALL(*reader_, getAllProperties())
+        .WillOnce(Return(std::move(stored)));
+  }
+
+  std::unique_ptr<StrictMock<MockReader>> reader_ =
+      std::make_unique<StrictMock<MockReader>>();
+
+  std::unique_ptr<StrictMock<MockWriter>> writer_ =
+      std::make_unique<StrictMock<MockWriter>>();
+
+  std::shared_ptr<StrictMock<MockIdService>> id_service_ =
+      std::make_shared<StrictMock<MockIdService>>();
+
+  std::unique_ptr<ClientRepository> client_repo_ =
+      std::make_unique<ClientRepository>(
+          std::make_unique<csv::FileReader>(client_file_),
+          std::make_unique<csv::FileWriter>(client_file_), id_service_);
+
+  std::unique_ptr<ProductsRepository> products_repo_ =
+      std::make_unique<ProductsRepository>(
+          std::make_unique<csv::FileReader>(product_file_),
+          std::make_unique<csv::FileWriter>(product_file_));
 };
 
 }  // namespace
 
 TEST_F(OrderRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
-  const std::vector<Property> kExpectedOut = {{"id", {"200"}},
-                                              {"client_id", {"100"}}};
+  ExpectEmptyStorage();
+  ExpectWriteOfOrderWith("200", "100");
+  OrderRepository repository = CreateRepository();
 
-  OrderRepository order_repo = MakeRepository({}, kExpectedOut);
-
-  const Client client(100, "Foo", "foo@example.com");
+  const Client client{100, "Foo", "foo@example.com"};
   const std::vector<Product> products = {{"playstation", 1}, {"tv", 1}};
+  const Order order{200, client, products};
 
-  Order order{200, client, products};
-
-  OrderRepository::OrderId id = order_repo.save(order);
+  const OrderRepository::OrderId id = repository.save(order);
 
   ASSERT_EQ(id, 200);
 }
 
 TEST_F(OrderRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
-  const std::vector<Property> kExpectedOut = {{"id", {"1"}},
-                                              {"client_id", {"100"}}};
+  ExpectEmptyStorage();
+  ExpectNextId(1);
+  ExpectWriteOfOrderWith("1", "100");
+  OrderRepository repository = CreateRepository();
 
-  OrderRepository order_repo = MakeRepository({}, kExpectedOut);
-
-  const Client client(100, "Foo", "foo@example.com");
+  const Client client{100, "Foo", "foo@example.com"};
   const std::vector<Product> products = {{"playstation", 1}, {"tv", 1}};
+  const Order order{client, products};
 
-  Order order{client, products};
-
-  OrderRepository::OrderId id = order_repo.save(order);
+  const OrderRepository::OrderId id = repository.save(order);
 
   ASSERT_EQ(id, 1);
 }

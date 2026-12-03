@@ -17,7 +17,7 @@ add_executable(
         client-csv-repository-test.cpp
         id-csv-service-test.cpp
         order-repository-test.cpp
-        products-repository-test.cpp
+        products-csv-repository-test.cpp
         table-printer-test.cpp
         utils-test.cpp
 )

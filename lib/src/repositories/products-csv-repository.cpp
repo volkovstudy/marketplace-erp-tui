@@ -1,4 +1,4 @@
-#include "repositories/ProductsRepository.h"
+#include "repositories/products-csv-repository.hpp"
 
 #include <memory>
 #include <ranges>
@@ -13,11 +13,11 @@
 #include "models/Property.h"
 #include "utils/Utils.h"
 
-ProductsRepository::ProductsRepository(std::unique_ptr<csv::Reader> reader,
-                                       std::unique_ptr<csv::Writer> writer)
+ProductsCsvRepository::ProductsCsvRepository(
+    std::unique_ptr<csv::Reader> reader, std::unique_ptr<csv::Writer> writer)
     : csv_reader_(std::move(reader)), csv_writer_(std::move(writer)) {}
 
-std::vector<Product> ProductsRepository::getForOrderId(int id) const {
+std::vector<Product> ProductsCsvRepository::getForOrderId(int id) const {
   std::vector<Property> data = csv_reader_->getAllProperties();
 
   if (data.empty()) return {};
@@ -38,8 +38,8 @@ std::vector<Product> ProductsRepository::getForOrderId(int id) const {
          std::ranges::to<std::vector>();
 }
 
-void ProductsRepository::save(const std::vector<Product>& products,
-                              int order_id) {
+void ProductsCsvRepository::save(const std::vector<Product>& products,
+                                 int order_id) {
   std::vector<std::string> names;
   names.reserve(products.size());
 

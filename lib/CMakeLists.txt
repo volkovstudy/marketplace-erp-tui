@@ -9,7 +9,7 @@ set(
     src/csv/utils.cpp
     src/services/id-csv-service.cpp
     src/repositories/client-csv-repository.cpp
-    src/repositories/ProductsRepository.cpp
+    src/repositories/products-csv-repository.cpp
     src/repositories/OrderRepository.cpp
     src/table-printer/TablePrinter.cpp
     src/program-launcher/ProgramLauncher.cpp

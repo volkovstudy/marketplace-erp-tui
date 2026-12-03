@@ -1,3 +1,5 @@
+#include "repositories/products-csv-repository.hpp"
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -8,7 +10,6 @@
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
-#include "repositories/ProductsRepository.h"
 
 namespace {
 
@@ -17,7 +18,7 @@ using ::testing::ElementsAreArray;
 using ::testing::Return;
 using ::testing::StrictMock;
 
-class ProductsRepositoryTests : public ::testing::Test {
+class ProductsCsvRepositoryTests : public ::testing::Test {
  public:
   void ExpectEmptyStorage() const { ExpectStorage({}); }
 
@@ -29,8 +30,8 @@ class ProductsRepositoryTests : public ::testing::Test {
     EXPECT_CALL(*writer_, write(ElementsAreArray(out)));
   }
 
-  ProductsRepository CreateRepository() {
-    return ProductsRepository{std::move(reader_), std::move(writer_)};
+  ProductsCsvRepository CreateRepository() {
+    return ProductsCsvRepository{std::move(reader_), std::move(writer_)};
   }
 
  private:
@@ -42,11 +43,11 @@ class ProductsRepositoryTests : public ::testing::Test {
 
 }  // namespace
 
-TEST_F(ProductsRepositoryTests, Save_EmptyStorage_WritesAllFields) {
+TEST_F(ProductsCsvRepositoryTests, Save_EmptyStorage_WritesAllFields) {
   ExpectWriteOf({{"name", {"tomato", "cucumbers", "tv"}},
                  {"amount", {"10", "3", "1"}},
                  {"order_id", {"1", "1", "1"}}});
-  ProductsRepository products_repo = CreateRepository();
+  ProductsCsvRepository products_repo = CreateRepository();
 
   const std::vector<Product> products = {
       {"tomato", 10}, {"cucumbers", 3}, {"tv", 1}};
@@ -54,32 +55,32 @@ TEST_F(ProductsRepositoryTests, Save_EmptyStorage_WritesAllFields) {
   products_repo.save(products, 1);
 }
 
-TEST_F(ProductsRepositoryTests,
+TEST_F(ProductsCsvRepositoryTests,
        GetForOrderId_TwoProductsInStorage_ReturnsTheseProducts) {
   ExpectStorage({{"name", {"tomato", "tv"}},
                  {"amount", {"10", "1"}},
                  {"order_id", {"1", "1"}}});
-  const ProductsRepository products_repo = CreateRepository();
+  const ProductsCsvRepository products_repo = CreateRepository();
 
   const std::vector<Product> products = products_repo.getForOrderId(1);
 
   ASSERT_THAT(products, ElementsAre(Product{"tomato", 10}, Product{"tv", 1}));
 }
 
-TEST_F(ProductsRepositoryTests, GetForOrderId_WrongOrderId_ReturnsEmpty) {
+TEST_F(ProductsCsvRepositoryTests, GetForOrderId_WrongOrderId_ReturnsEmpty) {
   ExpectStorage({{"name", {"tomato", "tv"}},
                  {"amount", {"10", "1"}},
                  {"order_id", {"1", "1"}}});
-  const ProductsRepository products_repo = CreateRepository();
+  const ProductsCsvRepository products_repo = CreateRepository();
 
   const std::vector<Product> products = products_repo.getForOrderId(2);
 
   ASSERT_TRUE(products.empty());
 }
 
-TEST_F(ProductsRepositoryTests, GetForOrderId_EmptyStorage_ReturnsEmpty) {
+TEST_F(ProductsCsvRepositoryTests, GetForOrderId_EmptyStorage_ReturnsEmpty) {
   ExpectEmptyStorage();
-  const ProductsRepository products_repo = CreateRepository();
+  const ProductsCsvRepository products_repo = CreateRepository();
 
   const std::vector<Product> products = products_repo.getForOrderId(1);
 

@@ -11,7 +11,6 @@
 #include "models/Client.h"
 #include "models/Order.h"
 #include "repositories/OrderRepository.h"
-#include "repositories/ProductsRepository.h"
 #include "repositories/client-repository.hpp"
 #include "utils/Utils.h"
 

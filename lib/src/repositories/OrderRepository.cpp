@@ -11,8 +11,8 @@
 #include "models/Order.h"
 #include "models/Product.h"
 #include "models/Property.h"
-#include "repositories/ProductsRepository.h"
 #include "repositories/client-repository.hpp"
+#include "repositories/products-repository.hpp"
 #include "services/id-service.hpp"
 #include "utils/Utils.h"
 
@@ -54,16 +54,16 @@ std::vector<Order> ReadAll(const csv::Reader& csv_reader,
 
 }  // namespace
 
-OrderRepository::OrderRepository(std::unique_ptr<csv::Reader> reader,
-                                 std::unique_ptr<csv::Writer> writer,
-                                 std::shared_ptr<ClientRepository> client_repo,
-                                 ProductsRepository& products_repo,
-                                 std::shared_ptr<IdService> id_service)
-    : orders_(ReadAll(*reader, *client_repo, products_repo)),
+OrderRepository::OrderRepository(
+    std::unique_ptr<csv::Reader> reader, std::unique_ptr<csv::Writer> writer,
+    std::shared_ptr<ClientRepository> client_repo,
+    std::shared_ptr<ProductsRepository> products_repo,
+    std::shared_ptr<IdService> id_service)
+    : orders_(ReadAll(*reader, *client_repo, *products_repo)),
       csv_reader_(std::move(reader)),
       csv_writer_(std::move(writer)),
       client_repo_(std::move(client_repo)),
-      products_repo_(products_repo),
+      products_repo_(std::move(products_repo)),
       id_service_(std::move(id_service)) {}
 
 std::vector<Order>& OrderRepository::getAll() { return orders_; }
@@ -77,7 +77,7 @@ OrderRepository::OrderId OrderRepository::save(Order order) {
 
   const Order& stored = orders_.emplace_back(std::move(order));
 
-  Write(stored, *csv_writer_, products_repo_);
+  Write(stored, *csv_writer_, *products_repo_);
 
   return id;
 }

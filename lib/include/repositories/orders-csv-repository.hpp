@@ -1,28 +1,27 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
 #include "csv/reader.h"
 #include "csv/writer.h"
 #include "models/Order.h"
 #include "repositories/client-repository.hpp"
+#include "repositories/orders-repository.hpp"
 #include "repositories/products-repository.hpp"
 #include "services/id-service.hpp"
 
-class OrderRepository {
+class OrdersCsvRepository : public OrdersRepository {
  public:
-  using OrderId = int;
+  explicit OrdersCsvRepository(
+      std::unique_ptr<csv::Reader> reader, std::unique_ptr<csv::Writer> writer,
+      std::shared_ptr<ClientRepository> client_repo,
+      std::shared_ptr<ProductsRepository> products_repo,
+      std::shared_ptr<IdService> id_service);
 
-  explicit OrderRepository(std::unique_ptr<csv::Reader> reader,
-                           std::unique_ptr<csv::Writer> writer,
-                           std::shared_ptr<ClientRepository> client_repo,
-                           std::shared_ptr<ProductsRepository> products_repo,
-                           std::shared_ptr<IdService> id_service);
+  const std::vector<Order>& getAll() const override;
 
-  std::vector<Order>& getAll();
-  const std::vector<Order>& getAll() const;
-
-  OrderId save(Order order);
+  OrdersRepository::OrderId save(Order order) override;
 
  private:
   std::vector<Order> orders_;

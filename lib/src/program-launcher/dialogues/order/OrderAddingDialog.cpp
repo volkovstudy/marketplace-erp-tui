@@ -10,8 +10,8 @@
 
 #include "models/Client.h"
 #include "models/Order.h"
-#include "repositories/OrderRepository.h"
 #include "repositories/client-repository.hpp"
+#include "repositories/orders-repository.hpp"
 #include "utils/Utils.h"
 
 #define pathToClientsFile "marketplace-erp/clients.csv"
@@ -153,16 +153,17 @@ void printProducts(const std::vector<Product>& products) {
   }
 }
 
-void saveOrder(Order& order, OrderRepository& orders_repo) {
+void saveOrder(Order& order, OrdersRepository& orders_repo) {
   orders_repo.save(order);
 }
 
 }  // namespace
 
 OrderAddingDialog::OrderAddingDialog(
-    OrderRepository& orders_repo,
+    std::shared_ptr<OrdersRepository> orders_repo,
     std::shared_ptr<ClientRepository> clients_repo)
-    : orders_repo_(orders_repo), clients_repo_(std::move(clients_repo)) {}
+    : orders_repo_(std::move(orders_repo)),
+      clients_repo_(std::move(clients_repo)) {}
 
 void OrderAddingDialog::addOrder() {
   std::cout << "Now you're going to add new order." << std::endl << std::endl;
@@ -197,7 +198,7 @@ void OrderAddingDialog::addOrder() {
 
     if (program == yesChar) {
       Order order(client, products);
-      saveOrder(order, orders_repo_);
+      saveOrder(order, *orders_repo_);
 
       std::cout << std::endl << "Order saved." << std::endl;
 

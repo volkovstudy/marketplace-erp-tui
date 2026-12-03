@@ -1,3 +1,5 @@
+#include "repositories/orders-csv-repository.hpp"
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
@@ -12,7 +14,7 @@
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
-#include "repositories/OrderRepository.h"
+#include "repositories/orders-repository.hpp"
 
 namespace {
 
@@ -20,34 +22,35 @@ using ::testing::ElementsAreArray;
 using ::testing::Return;
 using ::testing::StrictMock;
 
-std::vector<Property> MakeProperties(OrderRepository::OrderId order_id,
-                                     int client_id) {
+using OrderId = OrdersRepository::OrderId;
+using ClientId = int;
+
+std::vector<Property> MakeProperties(OrderId order_id, ClientId client_id) {
   return {{"id", {std::to_string(order_id)}},
           {"client_id", {std::to_string(client_id)}}};
 }
 
-class OrderRepositoryTests : public ::testing::Test {
+class OrdersCsvRepositoryTests : public ::testing::Test {
  public:
   void ExpectEmptyStorage() const { ExpectStorage({}); }
 
-  void ExpectWriteOfOrderWith(OrderRepository::OrderId order_id,
-                              int client_id) const {
+  void ExpectWriteOfOrderWith(OrderId order_id, ClientId client_id) const {
     EXPECT_CALL(*writer_,
                 write(ElementsAreArray(MakeProperties(order_id, client_id))));
   }
 
   void ExpectSaveOfProducts(const std::vector<Product>& products,
-                            OrderRepository::OrderId order_id) const {
+                            OrderId order_id) const {
     EXPECT_CALL(*products_repo_, save(ElementsAreArray(products), order_id));
   }
 
-  void ExpectNextId(OrderRepository::OrderId id) const {
+  void ExpectNextId(OrderId id) const {
     EXPECT_CALL(*id_service_, getNextId()).WillOnce(Return(id));
   }
 
-  OrderRepository CreateRepository() {
-    return OrderRepository{std::move(reader_), std::move(writer_), client_repo_,
-                           products_repo_, id_service_};
+  OrdersCsvRepository CreateRepository() {
+    return OrdersCsvRepository{std::move(reader_), std::move(writer_),
+                               client_repo_, products_repo_, id_service_};
   }
 
  private:
@@ -72,40 +75,41 @@ class OrderRepositoryTests : public ::testing::Test {
       std::make_shared<StrictMock<MockProductsRepository>>();
 };
 
-constexpr int kClientId = 100;
+constexpr ClientId kClientId = 100;
 const Client kClient{kClientId, "Foo", "foo@example.com"};
 
 std::vector<Product> MakeProducts() { return {{"playstation", 1}, {"tv", 1}}; }
 
 }  // namespace
 
-TEST_F(OrderRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
+TEST_F(OrdersCsvRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
   const std::vector<Product> products = MakeProducts();
-  const OrderRepository::OrderId kOrderId = 200;
+  const OrderId kOrderId = 200;
 
   ExpectEmptyStorage();
   ExpectWriteOfOrderWith(kOrderId, kClientId);
   ExpectSaveOfProducts(products, kOrderId);
-  OrderRepository repository = CreateRepository();
+  OrdersCsvRepository repository = CreateRepository();
 
   const Order order{kOrderId, kClient, products};
-  const OrderRepository::OrderId id = repository.save(order);
+  const OrderId id = repository.save(order);
 
   ASSERT_EQ(id, kOrderId);
 }
 
-TEST_F(OrderRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
+TEST_F(OrdersCsvRepositoryTests,
+       Save_EmptyStorageAndUseConfigId_WritesAllFields) {
   const std::vector<Product> products = MakeProducts();
-  const OrderRepository::OrderId kOrderId = 1;
+  const OrderId kOrderId = 1;
 
   ExpectEmptyStorage();
   ExpectNextId(kOrderId);
   ExpectWriteOfOrderWith(kOrderId, kClientId);
   ExpectSaveOfProducts(products, kOrderId);
-  OrderRepository repository = CreateRepository();
+  OrdersCsvRepository repository = CreateRepository();
 
   const Order order{kClient, products};
-  const OrderRepository::OrderId id = repository.save(order);
+  const OrderId id = repository.save(order);
 
   ASSERT_EQ(id, kOrderId);
 }

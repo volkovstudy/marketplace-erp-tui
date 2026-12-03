@@ -7,8 +7,8 @@
 #include <vector>
 
 #include "program-launcher/dialogues/order/OrderAddingDialog.h"
-#include "repositories/OrderRepository.h"
 #include "repositories/client-repository.hpp"
+#include "repositories/orders-repository.hpp"
 #include "table-printer/TablePrinter.h"
 #include "utils/Utils.h"
 
@@ -32,9 +32,10 @@ void printSectionVariants() {
 
 }  // namespace
 
-OrdersDialog::OrdersDialog(OrderRepository& orders_repo,
+OrdersDialog::OrdersDialog(std::shared_ptr<OrdersRepository> orders_repo,
                            std::shared_ptr<ClientRepository> clients_repo)
-    : orders_repo_(orders_repo), clients_repo_(std::move(clients_repo)) {}
+    : orders_repo_(std::move(orders_repo)),
+      clients_repo_(std::move(clients_repo)) {}
 
 void OrdersDialog::openManagementDialog() {
   std::cout << "You opened orders management section. ";
@@ -61,7 +62,7 @@ void OrdersDialog::addNewOrder() {
 }
 
 void OrdersDialog::listAllOrders() {
-  const std::vector<Order>& orders = orders_repo_.getAll();
+  const std::vector<Order>& orders = orders_repo_->getAll();
 
   if (orders.empty()) {
     std::cout << "There are no orders!" << std::endl;

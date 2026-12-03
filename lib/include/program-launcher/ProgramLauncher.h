@@ -7,8 +7,8 @@
 
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
-#include "repositories/OrderRepository.h"
 #include "repositories/client-csv-repository.hpp"
+#include "repositories/orders-csv-repository.hpp"
 #include "repositories/products-csv-repository.hpp"
 #include "services/id-csv-service.hpp"
 
@@ -44,7 +44,9 @@ class ProgramLauncher {
           std::make_unique<csv::FileReader>(kProductsFile),
           std::make_unique<csv::FileWriter>(kProductsFile));
 
-  OrderRepository orders_repo_{std::make_unique<csv::FileReader>(kOrdersFile),
-                               std::make_unique<csv::FileWriter>(kOrdersFile),
-                               clients_repo_, products_repo_, id_service_};
+  std::shared_ptr<OrdersCsvRepository> orders_repo_ =
+      std::make_shared<OrdersCsvRepository>(
+          std::make_unique<csv::FileReader>(kOrdersFile),
+          std::make_unique<csv::FileWriter>(kOrdersFile), clients_repo_,
+          products_repo_, id_service_);
 };

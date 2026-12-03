@@ -1,4 +1,4 @@
-#include "repositories/OrderRepository.h"
+#include "repositories/orders-csv-repository.hpp"
 
 #include <memory>
 #include <ranges>
@@ -12,6 +12,7 @@
 #include "models/Product.h"
 #include "models/Property.h"
 #include "repositories/client-repository.hpp"
+#include "repositories/orders-repository.hpp"
 #include "repositories/products-repository.hpp"
 #include "services/id-service.hpp"
 #include "utils/Utils.h"
@@ -54,7 +55,7 @@ std::vector<Order> ReadAll(const csv::Reader& csv_reader,
 
 }  // namespace
 
-OrderRepository::OrderRepository(
+OrdersCsvRepository::OrdersCsvRepository(
     std::unique_ptr<csv::Reader> reader, std::unique_ptr<csv::Writer> writer,
     std::shared_ptr<ClientRepository> client_repo,
     std::shared_ptr<ProductsRepository> products_repo,
@@ -66,11 +67,11 @@ OrderRepository::OrderRepository(
       products_repo_(std::move(products_repo)),
       id_service_(std::move(id_service)) {}
 
-std::vector<Order>& OrderRepository::getAll() { return orders_; }
+const std::vector<Order>& OrdersCsvRepository::getAll() const {
+  return orders_;
+}
 
-const std::vector<Order>& OrderRepository::getAll() const { return orders_; }
-
-OrderRepository::OrderId OrderRepository::save(Order order) {
+OrdersRepository::OrderId OrdersCsvRepository::save(Order order) {
   const OrderId id =
       order.getId() == -1 ? id_service_->getNextId() : order.getId();
   order.setId(id);

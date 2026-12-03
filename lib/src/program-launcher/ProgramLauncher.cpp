@@ -1,19 +1,49 @@
 #include "program-launcher/ProgramLauncher.h"
 
 #include <istream>
+#include <memory>
 #include <ostream>
 #include <string>
 
+#include "csv/file-reader.h"
+#include "csv/file-writer.h"
 #include "program-launcher/dialogues/client/ClientDialog.h"
 #include "program-launcher/dialogues/order/OrdersDialog.h"
+#include "repositories/client-csv-repository.hpp"
+#include "repositories/orders-csv-repository.hpp"
+#include "repositories/products-csv-repository.hpp"
+#include "services/id-csv-service.hpp"
 #include "utils/Utils.h"
 
-const static std::string kClientsManagementProgram = "c";
-const static std::string kOrdersManagementProgram = "o";
-const static std::string kQuitProgram = "q";
+namespace {
+
+constexpr std::string_view kIdsFile = "marketplace-erp/ids.csv";
+constexpr std::string_view kClientsFile = "marketplace-erp/clients.csv";
+constexpr std::string_view kProductsFile = "marketplace-erp/products.csv";
+constexpr std::string_view kOrdersFile = "marketplace-erp/orders.csv";
+
+const std::string kClientsManagementProgram = "c";
+const std::string kOrdersManagementProgram = "o";
+const std::string kQuitProgram = "q";
+
+}  // namespace
 
 ProgramLauncher::ProgramLauncher(std::ostream& out, std::istream& in)
-    : out_(out), in_(in) {}
+    : out_(out),
+      in_(in),
+      id_service_(std::make_shared<IdCsvService>(
+          csv::FileReader{kIdsFile},
+          std::make_unique<csv::FileWriter>(kIdsFile))),
+      clients_repo_(std::make_shared<ClientCsvRepository>(
+          std::make_unique<csv::FileReader>(kClientsFile),
+          std::make_unique<csv::FileWriter>(kClientsFile), id_service_)),
+      products_repo_(std::make_shared<ProductsCsvRepository>(
+          std::make_unique<csv::FileReader>(kProductsFile),
+          std::make_unique<csv::FileWriter>(kProductsFile))),
+      orders_repo_(std::make_shared<OrdersCsvRepository>(
+          std::make_unique<csv::FileReader>(kOrdersFile),
+          std::make_unique<csv::FileWriter>(kOrdersFile), clients_repo_,
+          products_repo_, id_service_)) {}
 
 void ProgramLauncher::start() {
   out_ << "Hello! ";

@@ -1,60 +1,44 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
-#include "csv/file-reader.h"
-#include "csv/file-writer.h"
 #include "mocks/mock-client-repository.h"
 #include "mocks/mock-id-service.h"
+#include "mocks/mock-products-repository.h"
 #include "mocks/mock-reader.h"
 #include "mocks/mock-writer.h"
 #include "models/Property.h"
 #include "repositories/OrderRepository.h"
-#include "repositories/products-csv-repository.hpp"
 
 namespace {
-
-namespace fs = std::filesystem;
 
 using ::testing::ElementsAreArray;
 using ::testing::Return;
 using ::testing::StrictMock;
 
-std::vector<Property> MakeProperties(const std::string& id,
-                                     const std::string& order_id) {
-  return {{"id", {id}}, {"client_id", {order_id}}};
+std::vector<Property> MakeProperties(OrderRepository::OrderId order_id,
+                                     int client_id) {
+  return {{"id", {std::to_string(order_id)}},
+          {"client_id", {std::to_string(client_id)}}};
 }
 
 class OrderRepositoryTests : public ::testing::Test {
- protected:
-  static inline fs::path dir_;
-  static inline std::string product_file_;
-
-  static void SetUpTestSuite() {
-    dir_ = fs::path(::testing::TempDir()) / "marketplace_erp_tui_tests";
-
-    std::error_code ec;
-    fs::create_directories(dir_, ec);
-    ASSERT_FALSE(ec) << "Cannot create " << dir_ << ": " << ec.message();
-
-    product_file_ = dir_ / "products-test.csv";
-  }
-
-  static void TearDownTestSuite() {
-    std::error_code ec;
-    fs::remove_all(dir_, ec);
-  }
-
+ public:
   void ExpectEmptyStorage() const { ExpectStorage({}); }
 
-  void ExpectWriteOfOrderWith(const std::string& id,
-                              const std::string& order_id) const {
+  void ExpectWriteOfOrderWith(OrderRepository::OrderId order_id,
+                              int client_id) const {
     EXPECT_CALL(*writer_,
-                write(ElementsAreArray(MakeProperties(id, order_id))));
+                write(ElementsAreArray(MakeProperties(order_id, client_id))));
+  }
+
+  void ExpectSaveOfProducts(const std::vector<Product>& products,
+                            OrderRepository::OrderId order_id) const {
+    EXPECT_CALL(*products_repo_, save(ElementsAreArray(products), order_id));
   }
 
   void ExpectNextId(OrderRepository::OrderId id) const {
@@ -84,39 +68,44 @@ class OrderRepositoryTests : public ::testing::Test {
   std::shared_ptr<StrictMock<MockIdService>> id_service_ =
       std::make_shared<StrictMock<MockIdService>>();
 
-  std::shared_ptr<ProductsCsvRepository> products_repo_ =
-      std::make_unique<ProductsCsvRepository>(
-          std::make_unique<csv::FileReader>(product_file_),
-          std::make_unique<csv::FileWriter>(product_file_));
+  std::shared_ptr<StrictMock<MockProductsRepository>> products_repo_ =
+      std::make_shared<StrictMock<MockProductsRepository>>();
 };
+
+constexpr int kClientId = 100;
+const Client kClient{kClientId, "Foo", "foo@example.com"};
+
+std::vector<Product> MakeProducts() { return {{"playstation", 1}, {"tv", 1}}; }
 
 }  // namespace
 
 TEST_F(OrderRepositoryTests, Save_EmptyStorageAndUseOwnId_WritesAllFields) {
+  const std::vector<Product> products = MakeProducts();
+  const OrderRepository::OrderId kOrderId = 200;
+
   ExpectEmptyStorage();
-  ExpectWriteOfOrderWith("200", "100");
+  ExpectWriteOfOrderWith(kOrderId, kClientId);
+  ExpectSaveOfProducts(products, kOrderId);
   OrderRepository repository = CreateRepository();
 
-  const Client client{100, "Foo", "foo@example.com"};
-  const std::vector<Product> products = {{"playstation", 1}, {"tv", 1}};
-  const Order order{200, client, products};
-
+  const Order order{kOrderId, kClient, products};
   const OrderRepository::OrderId id = repository.save(order);
 
-  ASSERT_EQ(id, 200);
+  ASSERT_EQ(id, kOrderId);
 }
 
 TEST_F(OrderRepositoryTests, Save_EmptyStorageAndUseConfigId_WritesAllFields) {
+  const std::vector<Product> products = MakeProducts();
+  const OrderRepository::OrderId kOrderId = 1;
+
   ExpectEmptyStorage();
-  ExpectNextId(1);
-  ExpectWriteOfOrderWith("1", "100");
+  ExpectNextId(kOrderId);
+  ExpectWriteOfOrderWith(kOrderId, kClientId);
+  ExpectSaveOfProducts(products, kOrderId);
   OrderRepository repository = CreateRepository();
 
-  const Client client{100, "Foo", "foo@example.com"};
-  const std::vector<Product> products = {{"playstation", 1}, {"tv", 1}};
-  const Order order{client, products};
-
+  const Order order{kClient, products};
   const OrderRepository::OrderId id = repository.save(order);
 
-  ASSERT_EQ(id, 1);
+  ASSERT_EQ(id, kOrderId);
 }

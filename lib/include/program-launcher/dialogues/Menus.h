@@ -39,11 +39,12 @@ constexpr std::optional<Action> ParseChoice(const Menu<Action, N>& menu,
 
 template <typename Action, std::size_t N>
 std::optional<Action> ReadChoice(std::ostream& out, std::istream& in,
-                                 const Menu<Action, N>& menu) {
+                                 const Menu<Action, N>& menu,
+                                 std::string_view question = "Your choice") {
   std::string input;
 
   while (true) {
-    std::print(out, "\nYour choice (");
+    std::print(out, "\n{} (", question);
     for (auto [idx, option] : std::views::enumerate(menu)) {
       std::print(out, "{}{}", idx == 0 ? "" : ", ",
                  utils::ToUpperCase(option.key));

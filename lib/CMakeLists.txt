@@ -13,8 +13,8 @@ set(
     src/repositories/orders-csv-repository.cpp
     src/table-printer/TablePrinter.cpp
     src/program-launcher/program-launcher.cpp
-    src/program-launcher/dialogues/client/client-dialog.cpp
-    src/program-launcher/dialogues/client/client-adding-dialog.cpp
+    src/program-launcher/dialogues/clients/clients-dialog.cpp
+    src/program-launcher/dialogues/clients/clients-adding-dialog.cpp
     src/program-launcher/dialogues/order/OrdersDialog.cpp
     src/program-launcher/dialogues/order/OrderAddingDialog.cpp
     src/utils/Utils.cpp

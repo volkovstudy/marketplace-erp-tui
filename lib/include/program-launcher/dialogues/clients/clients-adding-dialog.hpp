@@ -8,10 +8,10 @@
 #include "models/Client.h"
 #include "repositories/client-repository.hpp"
 
-class ClientAddingDialog {
+class ClientsAddingDialog {
  public:
-  explicit ClientAddingDialog(std::ostream& out, std::istream& in,
-                              std::shared_ptr<ClientRepository> repo);
+  explicit ClientsAddingDialog(std::ostream& out, std::istream& in,
+                               std::shared_ptr<ClientRepository> repo);
 
   void addClient();
 

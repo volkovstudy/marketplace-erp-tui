@@ -1,4 +1,4 @@
-#include "program-launcher/dialogues/client/client-adding-dialog.hpp"
+#include "program-launcher/dialogues/clients/clients-adding-dialog.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -24,11 +24,11 @@ constexpr menus::Menu<CreationAction, 3> kMenu{
 
 }  // namespace
 
-ClientAddingDialog::ClientAddingDialog(std::ostream& out, std::istream& in,
-                                       std::shared_ptr<ClientRepository> repo)
+ClientsAddingDialog::ClientsAddingDialog(std::ostream& out, std::istream& in,
+                                         std::shared_ptr<ClientRepository> repo)
     : out_(out), in_(in), repo_(std::move(repo)) {}
 
-void ClientAddingDialog::addClient() {
+void ClientsAddingDialog::addClient() {
   std::print(out_, "Now you're going to add new client.\n");
 
   Client client = readClientDetails();
@@ -61,7 +61,7 @@ void ClientAddingDialog::addClient() {
   }
 }
 
-Client ClientAddingDialog::readClientDetails() {
+Client ClientsAddingDialog::readClientDetails() {
   std::string name;
   std::print(out_, "Write the name: ");
   while (name.empty()) {

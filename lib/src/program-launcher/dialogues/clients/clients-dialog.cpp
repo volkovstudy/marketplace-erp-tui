@@ -1,4 +1,4 @@
-#include "program-launcher/dialogues/client/client-dialog.hpp"
+#include "program-launcher/dialogues/clients/clients-dialog.hpp"
 
 #include <cstdint>
 #include <istream>
@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "program-launcher/dialogues/Menus.h"
-#include "program-launcher/dialogues/client/client-adding-dialog.hpp"
+#include "program-launcher/dialogues/clients/clients-adding-dialog.hpp"
 #include "repositories/client-repository.hpp"
 #include "table-printer/TablePrinter.h"
 
@@ -30,11 +30,11 @@ constexpr menus::Menu<ListAction, 1> kListMenu{
 
 }  // namespace
 
-ClientDialog::ClientDialog(std::ostream& out, std::istream& in,
-                           std::shared_ptr<ClientRepository> repo)
+ClientsDialog::ClientsDialog(std::ostream& out, std::istream& in,
+                             std::shared_ptr<ClientRepository> repo)
     : out_(out), in_(in), repo_(std::move(repo)) {}
 
-void ClientDialog::openManagement() {
+void ClientsDialog::openManagement() {
   std::print(out_, "You opened clients management section. ");
 
   while (true) {
@@ -65,12 +65,12 @@ void ClientDialog::openManagement() {
   }
 }
 
-void ClientDialog::addNewClient() {
-  ClientAddingDialog dialog(out_, in_, repo_);
+void ClientsDialog::addNewClient() {
+  ClientsAddingDialog dialog(out_, in_, repo_);
   dialog.addClient();
 }
 
-void ClientDialog::listAllClients() {
+void ClientsDialog::listAllClients() {
   const std::vector<Client>& clients = repo_->getAll();
 
   if (clients.empty()) {

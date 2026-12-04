@@ -6,9 +6,9 @@
 
 #include "repositories/client-repository.hpp"
 
-class ClientDialog {
+class ClientsDialog {
  public:
-  explicit ClientDialog(std::ostream& out, std::istream& in,
+  explicit ClientsDialog(std::ostream& out, std::istream& in,
                         std::shared_ptr<ClientRepository> repo);
 
   void openManagement();

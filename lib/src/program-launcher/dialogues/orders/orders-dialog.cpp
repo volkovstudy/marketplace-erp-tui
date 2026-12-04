@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "program-launcher/dialogues/Menus.h"
-#include "program-launcher/dialogues/orders/OrdersAddingDialog.h"
+#include "program-launcher/dialogues/orders/orders-adding-dialog.hpp"
 #include "repositories/client-repository.hpp"
 #include "repositories/orders-repository.hpp"
 #include "table-printer/TablePrinter.h"
@@ -70,7 +70,7 @@ void OrdersDialog::openManagement() {
 }
 
 void OrdersDialog::addNewOrder() {
-  OrdersAddingDialog dialog{orders_repo_, clients_repo_};
+  OrdersAddingDialog dialog{out_, in_, orders_repo_, clients_repo_};
   dialog.addOrder();
 }
 

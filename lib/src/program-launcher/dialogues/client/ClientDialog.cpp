@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "program-launcher/dialogues/Menus.h"
-#include "program-launcher/dialogues/client/ClientAddingDialog.h"
+#include "program-launcher/dialogues/client/client-adding-dialog.hpp"
 #include "repositories/client-repository.hpp"
 #include "table-printer/TablePrinter.h"
 

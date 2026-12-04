@@ -1,4 +1,4 @@
-#include "program-launcher/dialogues/client/ClientAddingDialog.h"
+#include "program-launcher/dialogues/client/client-adding-dialog.hpp"
 
 #include <cstdint>
 #include <memory>

@@ -16,8 +16,8 @@ class ProgramLauncher {
   void start();
 
  private:
-  void printProgramSections();
-  bool handleUserChoice();
+  void openClientsDialog();
+  void openOrdersDialog();
 
   std::ostream& out_;
   std::istream& in_;

@@ -12,7 +12,7 @@ set(
     src/repositories/products-csv-repository.cpp
     src/repositories/orders-csv-repository.cpp
     src/table-printer/TablePrinter.cpp
-    src/program-launcher/ProgramLauncher.cpp
+    src/program-launcher/program-launcher.cpp
     src/program-launcher/dialogues/client/ClientDialog.cpp
     src/program-launcher/dialogues/client/ClientAddingDialog.cpp
     src/program-launcher/dialogues/order/OrdersDialog.cpp

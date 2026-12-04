@@ -1,12 +1,14 @@
-#include "program-launcher/ProgramLauncher.h"
+#include "program-launcher/program-launcher.hpp"
 
 #include <istream>
 #include <memory>
 #include <ostream>
+#include <print>
 #include <string>
 
 #include "csv/file-reader.h"
 #include "csv/file-writer.h"
+#include "program-launcher/dialogues/Menus.h"
 #include "program-launcher/dialogues/client/ClientDialog.h"
 #include "program-launcher/dialogues/order/OrdersDialog.h"
 #include "repositories/client-csv-repository.hpp"
@@ -22,9 +24,12 @@ constexpr std::string_view kClientsFile = "marketplace-erp/clients.csv";
 constexpr std::string_view kProductsFile = "marketplace-erp/products.csv";
 constexpr std::string_view kOrdersFile = "marketplace-erp/orders.csv";
 
-const std::string kClientsManagementProgram = "c";
-const std::string kOrdersManagementProgram = "o";
-const std::string kQuitProgram = "q";
+enum class SectionAction { OpenClients, OpenOrders, Quit };
+
+constexpr menus::Menu<SectionAction, 3> kMenu{
+    {{'c', "(C)lients management", SectionAction::OpenClients},
+     {'o', "(O)rders management", SectionAction::OpenOrders},
+     {'q', "(Q)uit", SectionAction::Quit}}};
 
 }  // namespace
 
@@ -46,53 +51,37 @@ ProgramLauncher::ProgramLauncher(std::ostream& out, std::istream& in)
           products_repo_, id_service_)) {}
 
 void ProgramLauncher::start() {
-  out_ << "Hello! ";
-  printProgramSections();
+  std::print(out_, "Hello! ");
 
   while (true) {
-    bool doesUserWantToLeft = handleUserChoice();
-    if (doesUserWantToLeft) return;
+    menus::PrintMenu(out_, kMenu);
 
-    out_ << "You came back to the main section." << std::endl;
-    printProgramSections();
-  }
-}
+    switch (menus::ReadChoice(out_, in_, kMenu).value_or(SectionAction::Quit)) {
+      case SectionAction::OpenClients:
+        utils::PrintDelimiter(out_);
+        openClientsDialog();
+        break;
 
-void ProgramLauncher::printProgramSections() {
-  out_ << "What do you want to open?" << std::endl << std::endl;
+      case SectionAction::OpenOrders:
+        utils::PrintDelimiter(out_);
+        openOrdersDialog();
+        break;
 
-  out_ << "(C)lients management;" << std::endl;
-  out_ << "(O)rders management;" << std::endl;
-  out_ << "(Q)uit;" << std::endl;
-}
-
-bool ProgramLauncher::handleUserChoice() {
-  while (true) {
-    out_ << std::endl << "Your choice (C, O, Q): ";
-
-    std::string program;
-    in_ >> program;
-    utils::toLowerCase(program);
-
-    if (program == kClientsManagementProgram) {
-      utils::PrintDelimiter(out_);
-
-      ClientDialog dialog(out_, in_, clients_repo_);
-      dialog.openManagement();
-
-      return false;
-    } else if (program == kOrdersManagementProgram) {
-      utils::PrintDelimiter(out_);
-
-      OrdersDialog dialog{orders_repo_, clients_repo_};
-      dialog.openManagementDialog();
-
-      return false;
-    } else if (program == kQuitProgram) {
-      out_ << std::endl << "Bye!" << std::endl;
-      return true;
-    } else {
-      out_ << std::endl << "Wrong input. Try again." << std::endl;
+      case SectionAction::Quit:
+        std::println(out_, "\nBye!");
+        return;
     }
+
+    std::println(out_, "You came back to the main section.");
   }
+}
+
+void ProgramLauncher::openClientsDialog() {
+  ClientDialog dialog(out_, in_, clients_repo_);
+  dialog.openManagement();
+}
+
+void ProgramLauncher::openOrdersDialog() {
+  OrdersDialog dialog{orders_repo_, clients_repo_};
+  dialog.openManagementDialog();
 }

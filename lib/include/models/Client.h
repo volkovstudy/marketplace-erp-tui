@@ -1,5 +1,9 @@
 #pragma once
 
+#include <format>
+#include <ostream>
+#include <print>
+#include <ranges>
 #include <string>
 #include <string_view>
 
@@ -24,4 +28,14 @@ class Client {
   int id_ = -1;
   std::string full_name_{};
   std::string email_{};
+};
+
+std::ostream& operator<<(std::ostream& out, const Client& client);
+
+template <>
+struct std::formatter<Client> : std::formatter<std::string> {
+  auto format(const Client& client, std::format_context& ctx) const {
+    return std::formatter<std::string>::format(
+        std::format("{} <{}>", client.getFullName(), client.getEmail()), ctx);
+  }
 };

@@ -1,5 +1,6 @@
 #include "models/Client.h"
 
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -20,3 +21,7 @@ void Client::setFullName(std::string_view full_name) { full_name_ = full_name; }
 const std::string& Client::getEmail() const { return email_; }
 
 void Client::setEmail(std::string_view email) { email_ = email; }
+
+std::ostream& operator<<(std::ostream& out, const Client& client) {
+  return out << client.getFullName() << " <" << client.getEmail() << ">";
+}

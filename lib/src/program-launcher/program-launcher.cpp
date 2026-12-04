@@ -10,7 +10,7 @@
 #include "csv/file-writer.h"
 #include "program-launcher/dialogues/Menus.h"
 #include "program-launcher/dialogues/clients/clients-dialog.hpp"
-#include "program-launcher/dialogues/orders/OrdersDialog.h"
+#include "program-launcher/dialogues/orders/orders-dialog.hpp"
 #include "repositories/client-csv-repository.hpp"
 #include "repositories/orders-csv-repository.hpp"
 #include "repositories/products-csv-repository.hpp"
@@ -82,6 +82,6 @@ void ProgramLauncher::openClientsDialog() {
 }
 
 void ProgramLauncher::openOrdersDialog() {
-  OrdersDialog dialog{orders_repo_, clients_repo_};
-  dialog.openManagementDialog();
+  OrdersDialog dialog{out_, in_, orders_repo_, clients_repo_};
+  dialog.openManagement();
 }

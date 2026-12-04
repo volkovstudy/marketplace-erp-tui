@@ -2,8 +2,10 @@
 
 #include <utils/Utils.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <istream>
 #include <optional>
 #include <ostream>
 #include <print>
@@ -63,8 +65,9 @@ std::optional<Action> ReadChoice(std::ostream& out, std::istream& in,
 }
 
 template <typename Action, std::size_t N>
-void PrintMenu(std::ostream& out, const Menu<Action, N>& menu) {
-  std::println(out, "What do you want to do?\n");
+void PrintMenu(std::ostream& out, const Menu<Action, N>& menu,
+               std::string_view question = "What do you want to do?\n") {
+  std::println(out, "{}", question);
 
   for (const auto& option : menu) {
     std::println(out, "{};", option.label);

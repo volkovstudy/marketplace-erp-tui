@@ -1,4 +1,4 @@
-#include "program-launcher/dialogues/client/ClientDialog.h"
+#include "program-launcher/dialogues/client/client-dialog.hpp"
 
 #include <cstdint>
 #include <istream>

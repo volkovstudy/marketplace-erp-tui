@@ -2,13 +2,12 @@
 
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <print>
 #include <string>
-#include <string_view>
 #include <utility>
 
 #include "models/Client.h"
+#include "program-launcher/dialogues/Menus.h"
 #include "repositories/client-repository.hpp"
 #include "utils/Utils.h"
 
@@ -16,28 +15,12 @@ namespace {
 
 constexpr char kTab = '\t';
 
-constexpr char kYesChar = 'y';
-constexpr char kEditChar = 'e';
-constexpr char kCancelChar = 'c';
+enum class CreationAction : std::uint8_t { Create, Edit, Cancel };
 
-enum class UserChoice : std::uint8_t { Yes, Edit, Cancel };
-
-constexpr std::optional<UserChoice> ParseUserChoice(std::string_view input) {
-  const auto command = static_cast<unsigned char>(std::tolower(input.front()));
-
-  switch (command) {
-    using enum UserChoice;
-
-    case kYesChar:
-      return Yes;
-    case kEditChar:
-      return Edit;
-    case kCancelChar:
-      return Cancel;
-    default:
-      return std::nullopt;
-  }
-}
+constexpr menus::Menu<CreationAction, 3> kMenu{
+    {{'y', "(Y)es", CreationAction::Create},
+     {'e', "(E)dit", CreationAction::Edit},
+     {'c', "(C)ancel", CreationAction::Cancel}}};
 
 }  // namespace
 
@@ -57,36 +40,21 @@ void ClientAddingDialog::addClient() {
     std::println(out_, "Name{}{}", kTab, client.getFullName());
     std::println(out_, "Email{}{}", kTab, client.getEmail());
 
-    std::println(out_, "\nIs it right?");
-    std::print(out_, "(Y)es, (E)dit, (C)ancel: ");
+    menus::PrintMenu(out_, kMenu, "\nIs it right?");
 
-    std::string input;
-    in_ >> input;
-
-    if (input.empty()) {
-      std::println(out_, "\nWrong input. Try again.");
-      continue;
-    }
-
-    auto choice = ParseUserChoice(input);
-    if (!choice.has_value()) {
-      std::println(out_, "\nWrong input. Try again.");
-      continue;
-    }
-
-    switch (choice.value()) {
-      using enum UserChoice;
-      case Yes:
+    switch (
+        menus::ReadChoice(out_, in_, kMenu).value_or(CreationAction::Cancel)) {
+      case CreationAction::Create:
         repo_->save(std::move(client));
         std::println(out_, "\nClient added.");
         return;
 
-      case Edit:
+      case CreationAction::Edit:
         utils::PrintDelimiter(out_);
         client = readClientDetails();
         break;
 
-      case Cancel:
+      case CreationAction::Cancel:
         std::println(out_, "\nYou left adding new client.");
         return;
     }

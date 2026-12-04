@@ -2,7 +2,7 @@
 
 #include <iostream>
 
-#include "program-launcher/ProgramLauncher.h"
+#include "program-launcher/program-launcher.hpp"
 
 static const std::string mainDirectory = "marketplace-erp";
 

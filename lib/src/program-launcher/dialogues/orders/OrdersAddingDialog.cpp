@@ -1,4 +1,4 @@
-#include "program-launcher/dialogues/order/OrderAddingDialog.h"
+#include "program-launcher/dialogues/orders/OrdersAddingDialog.h"
 
 #include <iostream>
 #include <memory>
@@ -159,13 +159,13 @@ void saveOrder(Order& order, OrdersRepository& orders_repo) {
 
 }  // namespace
 
-OrderAddingDialog::OrderAddingDialog(
+OrdersAddingDialog::OrdersAddingDialog(
     std::shared_ptr<OrdersRepository> orders_repo,
     std::shared_ptr<ClientRepository> clients_repo)
     : orders_repo_(std::move(orders_repo)),
       clients_repo_(std::move(clients_repo)) {}
 
-void OrderAddingDialog::addOrder() {
+void OrdersAddingDialog::addOrder() {
   std::cout << "Now you're going to add new order." << std::endl << std::endl;
 
   Client& client = *new Client(-1, "", "");

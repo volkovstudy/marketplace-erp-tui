@@ -10,7 +10,7 @@
 #include "csv/file-writer.h"
 #include "program-launcher/dialogues/Menus.h"
 #include "program-launcher/dialogues/clients/clients-dialog.hpp"
-#include "program-launcher/dialogues/order/OrdersDialog.h"
+#include "program-launcher/dialogues/orders/OrdersDialog.h"
 #include "repositories/client-csv-repository.hpp"
 #include "repositories/orders-csv-repository.hpp"
 #include "repositories/products-csv-repository.hpp"

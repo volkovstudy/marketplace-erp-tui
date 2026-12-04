@@ -15,8 +15,8 @@ set(
     src/program-launcher/program-launcher.cpp
     src/program-launcher/dialogues/clients/clients-dialog.cpp
     src/program-launcher/dialogues/clients/clients-adding-dialog.cpp
-    src/program-launcher/dialogues/order/OrdersDialog.cpp
-    src/program-launcher/dialogues/order/OrderAddingDialog.cpp
+    src/program-launcher/dialogues/orders/OrdersDialog.cpp
+    src/program-launcher/dialogues/orders/OrdersAddingDialog.cpp
     src/utils/Utils.cpp
 )
 

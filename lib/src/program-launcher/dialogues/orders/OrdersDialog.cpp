@@ -1,4 +1,4 @@
-#include "program-launcher/dialogues/order/OrdersDialog.h"
+#include "program-launcher/dialogues/orders/OrdersDialog.h"
 
 #include <iostream>
 #include <memory>
@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include "program-launcher/dialogues/order/OrderAddingDialog.h"
+#include "program-launcher/dialogues/orders/OrdersAddingDialog.h"
 #include "repositories/client-repository.hpp"
 #include "repositories/orders-repository.hpp"
 #include "table-printer/TablePrinter.h"
@@ -57,7 +57,7 @@ void OrdersDialog::openManagementDialog() {
 }
 
 void OrdersDialog::addNewOrder() {
-  OrderAddingDialog dialog{orders_repo_, clients_repo_};
+  OrdersAddingDialog dialog{orders_repo_, clients_repo_};
   dialog.addOrder();
 }
 
